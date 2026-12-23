@@ -510,7 +510,7 @@ def main():
         "reproduce": shlex.join(["python", Path(__file__).name] + sys.argv[1:]),
     }
     (args.out / f"{args.name}_compose.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps(report, ensure_ascii=False, indent=2))
+    print(json.dumps(report, ensure_ascii=True, indent=2))
     problems = verification["duplicate_ids"] or verification["unresolved_refs"] or export_note or layout.get("warnings")
     return 1 if problems else 0
 

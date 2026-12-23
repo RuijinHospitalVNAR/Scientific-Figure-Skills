@@ -161,7 +161,7 @@ def main():
         "expect_unchanged": locked, "violations": violations,
     }
     if args.json:
-        print(json.dumps(report, ensure_ascii=False, indent=2))
+        print(json.dumps(report, ensure_ascii=True, indent=2))
     else:
         for c in changes:
             print(f"changed {c['id']}: {c['op']} {c.get('before')!r} -> {c.get('after')!r}")

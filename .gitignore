@@ -13,3 +13,9 @@ examples/*/repro_*/
 *.log
 .DS_Store
 Thumbs.db
+
+linux_sim/
+*_run_*/
+*_run/
+qa_ext_*/
+repro_run*/

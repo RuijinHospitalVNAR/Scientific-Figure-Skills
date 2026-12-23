@@ -616,15 +616,17 @@ def plot_ranked_counts(derived, roles, width_mm, lang):
         ax.set_xlim(-0.10 * maximum, maximum * 1.18)
         ax.set_xlabel("Reads" if norm(count).endswith("reads") else pretty_label(count))
         ax.tick_params(axis="y", length=2.5)
-    axes[0].legend(handles=handles, loc="lower left", bbox_to_anchor=(0, 1.01), ncol=min(3, len(handles)),
-                   fontsize=7, frameon=False, columnspacing=1.2, handletextpad=0.4)
+    # Vertical in-axes legend: stays inside the canvas for every font (DejaVu is wider than Arial)
+    # and never covers the bars (the longest bar is at the top, the ND entry at the bottom left).
+    axes[0].legend(handles=handles, loc="lower right", ncol=1, fontsize=7, frameon=False,
+                   labelspacing=0.35, borderaxespad=0.6, handletextpad=0.5)
     legend_note = (f"Orange bars and † = screen hit from '{flag}'; 'not hit' = explicit false or unknown flag (unknown values are never highlighted). "
                    if has_states else "No hit-flag column supplied; no hit highlighting is applied. ")
     finish(fig, [f"{int(derived[count].sum())} reads in total; equal counts share a rank (method='min'). ND (0 reads) is hatched with an x at 0 and no rank. "
                  + ("Long lists are split across side-by-side panels of at most 24 entries. " if ncols > 1 else "") + legend_note,
                  "Abundance does not indicate binding affinity or function.",
                  roles.get("source_note", "Data source: not specified.")], width_mm,
-           min_axes_mm=max(36, 5.4 * min(per_col, 24) + 12), top_pad_mm=10)
+           min_axes_mm=max(36, 5.4 * min(per_col, 24) + 12))
     return fig
 
 
@@ -656,7 +658,7 @@ def main():
     try:
         df = load(args.csv)
     except Exception as exc:
-        print(json.dumps({"status": "error", "error": f"cannot read CSV: {exc}"}, ensure_ascii=False))
+        print(json.dumps({"status": "error", "error": f"cannot read CSV: {exc}"}, ensure_ascii=True))
         return 2
     prof = profile(df)
     design = resolve_design(prof, infer_roles(prof), args)
@@ -667,19 +669,19 @@ def main():
                   (f"Data source: {args.source}." if args.source else "Data source: not specified.")
     if args.suggest or not args.out:
         print(json.dumps({"profile": prof, "design": design, "suggestion": suggestion, "source_note": source_note,
-                          "arguments": vars(args) | {"csv": str(args.csv), "out": str(args.out) if args.out else None}}, ensure_ascii=False, indent=2, default=str))
+                          "arguments": vars(args) | {"csv": str(args.csv), "out": str(args.out) if args.out else None}}, ensure_ascii=True, indent=2, default=str))
         return 0
     blocking = [m for m in design.get("needs_confirmation", []) if m.startswith("role '") and "missing column" in m or m.startswith("column '")]
     unit_conflict = [m for m in design.get("needs_confirmation", []) if m.startswith("pre/post units differ")]
     if task == "generic" or not roles.get("y" if task == "dose-response" else "pre" if task == "paired" else "count") or blocking or unit_conflict:
         log("[plot_data] design ambiguous; run with --suggest and confirm roles:", json.dumps(design.get("needs_confirmation", [])))
-        print(json.dumps({"status": "needs_confirmation", "design": design, "suggestion": suggestion}, ensure_ascii=False, indent=2, default=str))
+        print(json.dumps({"status": "needs_confirmation", "design": design, "suggestion": suggestion}, ensure_ascii=True, indent=2, default=str))
         return 2
 
     try:
         derived, processing = prepare(task, df, roles)
     except Exception as exc:
-        print(json.dumps({"status": "error", "error": f"cannot prepare data: {exc}"}, ensure_ascii=False))
+        print(json.dumps({"status": "error", "error": f"cannot prepare data: {exc}"}, ensure_ascii=True))
         return 2
     roles["source_note"] = source_note
     fig = {"dose-response": plot_dose_response, "paired": plot_paired, "ranked-counts": plot_ranked_counts}[task](derived, roles, args.width_mm, args.lang)
@@ -715,7 +717,7 @@ def main():
     }
     base.with_name(base.name + "_summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
     print(json.dumps({"status": status, "task": task, "outputs": summary["outputs"], "processing_log": processing,
-                      "qa_svg": qa.get("summary") if qa and "summary" in qa else qa}, ensure_ascii=False, indent=2, default=str))
+                      "qa_svg": qa.get("summary") if qa and "summary" in qa else qa}, ensure_ascii=True, indent=2, default=str))
     return 0 if status == "ok" else 1
 
 

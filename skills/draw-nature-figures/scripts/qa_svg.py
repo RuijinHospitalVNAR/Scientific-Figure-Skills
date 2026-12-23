@@ -2058,7 +2058,7 @@ def _downgrade_incomplete(findings, complete_all, incomplete_ids):
 
 def _emit(report, as_json, exit_code):
     if as_json:
-        print(json.dumps(report, ensure_ascii=False, indent=2))
+        print(json.dumps(report, ensure_ascii=True, indent=2))
     else:
         if "summary" in report:
             counts = report["summary"]
