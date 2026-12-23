@@ -1,0 +1,45 @@
+{
+  "file": "draw-nature-figures\\assets\\style-reference.svg",
+  "engine": {
+    "name": "fonttools",
+    "complete": true,
+    "fonts": [
+      "arialbd.ttf",
+      "arial.ttf"
+    ],
+    "substituted_glyphs": "",
+    "missing_glyphs": 0,
+    "unresolved_families": []
+  },
+  "canvas": {
+    "viewBox": [
+      0.0,
+      0.0,
+      2480.0,
+      1420.0
+    ],
+    "width_mm": 656.167,
+    "height_mm": 375.708,
+    "mm_per_unit": [
+      0.26458,
+      0.26458
+    ]
+  },
+  "tolerance_mm": 0.6,
+  "summary": {
+    "editable_text_objects": 88,
+    "raster_images": 0,
+    "named_objects": 27,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0
+  },
+  "findings": [],
+  "legacy": {
+    "file": "draw-nature-figures\\assets\\style-reference.svg",
+    "editable_text_objects": 88,
+    "raster_images": 0,
+    "named_objects": 27,
+    "errors": []
+  }
+}

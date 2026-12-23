@@ -1,0 +1,392 @@
+{
+  "candidate_zip_sha256": "748e136e427b5791680c86a3b45bdf6c65dc199bb409622218c6e64f514d2ee8",
+  "environment": {
+    "os": "Linux",
+    "python": "3.12",
+    "fonttools": "4.61.1",
+    "pandas": "2.2.3",
+    "matplotlib": "3.10.8",
+    "inkscape": "1.4"
+  },
+  "standard": {
+    "baseline": {
+      "B": 1,
+      "G": 5,
+      "invalid": 0
+    },
+    "candidate": {
+      "B": 5,
+      "G": 5,
+      "invalid": 0
+    }
+  },
+  "probes": {
+    "P_cjk_bad": {
+      "errors": [],
+      "warnings": [
+        "font_unresolved"
+      ],
+      "missing_glyphs": 9
+    },
+    "P_cjk_good": {
+      "errors": [],
+      "warnings": [
+        "font_unresolved"
+      ],
+      "missing_glyphs": 9
+    },
+    "P_font": {
+      "errors": [],
+      "warnings": [
+        "font_unresolved"
+      ],
+      "missing_glyphs": 0
+    },
+    "P_greek": {
+      "errors": [],
+      "warnings": [
+        "font_unresolved"
+      ],
+      "missing_glyphs": 0
+    },
+    "P_sub": {
+      "errors": [],
+      "warnings": [
+        "font_unresolved"
+      ],
+      "missing_glyphs": 0
+    },
+    "V1_bad": {
+      "errors": [
+        "text_overlap"
+      ],
+      "warnings": [
+        "font_unresolved"
+      ],
+      "missing_glyphs": 0
+    },
+    "V1_good": {
+      "errors": [],
+      "warnings": [
+        "font_unresolved"
+      ],
+      "missing_glyphs": 0
+    },
+    "V2_bad": {
+      "errors": [
+        "outside_canvas"
+      ],
+      "warnings": [
+        "font_unresolved"
+      ],
+      "missing_glyphs": 0
+    },
+    "V2_good": {
+      "errors": [],
+      "warnings": [
+        "font_unresolved"
+      ],
+      "missing_glyphs": 0
+    },
+    "V3_bad": {
+      "errors": [
+        "overflow"
+      ],
+      "warnings": [
+        "font_unresolved"
+      ],
+      "missing_glyphs": 0
+    },
+    "V3_good": {
+      "errors": [],
+      "warnings": [
+        "font_unresolved"
+      ],
+      "missing_glyphs": 0
+    },
+    "V4_bad": {
+      "errors": [
+        "arrow_gap"
+      ],
+      "warnings": [
+        "font_unresolved"
+      ],
+      "missing_glyphs": 0
+    },
+    "V4_good": {
+      "errors": [],
+      "warnings": [
+        "font_unresolved"
+      ],
+      "missing_glyphs": 0
+    }
+  },
+  "P_cjk_bad_inkscape": [
+    "text_overlap",
+    "font_unresolved"
+  ],
+  "extra_cases": [
+    {
+      "case": "technical_mean",
+      "passed": true,
+      "evidence": [
+        {
+          "run": 1,
+          "dose": 10,
+          "value": 10.0,
+          "n_wells": 2
+        },
+        {
+          "run": 2,
+          "dose": 10,
+          "value": 24.0,
+          "n_wells": 1
+        }
+      ]
+    },
+    {
+      "case": "paired_missing",
+      "passed": true,
+      "evidence": [
+        true,
+        false
+      ]
+    },
+    {
+      "case": "rank_ties",
+      "passed": true,
+      "evidence": [
+        false,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "case": "edit_lock",
+      "passed": true,
+      "evidence": 0
+    },
+    {
+      "case": "approximate",
+      "passed": false,
+      "evidence": "AttributeError: 'ApproxEngine' object has no attribute 'substituted'"
+    },
+    {
+      "case": "matrix",
+      "passed": true,
+      "evidence": [
+        [
+          16.0,
+          28.0
+        ],
+        [
+          10.0,
+          22.0
+        ],
+        [
+          3.0,
+          2.0
+        ]
+      ]
+    },
+    {
+      "case": "nested_clip",
+      "passed": false,
+      "evidence": {
+        "box": [
+          70.0,
+          31.5810546875,
+          79.626220703125,
+          36.0810546875
+        ],
+        "clips": [
+          [
+            10.0,
+            10.0,
+            35.0,
+            20.0
+          ]
+        ],
+        "visible": null
+      }
+    },
+    {
+      "case": "arc_bounds",
+      "passed": false,
+      "evidence": [
+        0.0,
+        0.0,
+        100.0,
+        0.0
+      ]
+    },
+    {
+      "case": "nonzero_viewbox",
+      "passed": false,
+      "evidence": [
+        "outside_canvas"
+      ]
+    },
+    {
+      "case": "tspan_xy",
+      "passed": false,
+      "evidence": [
+        "outside_canvas"
+      ]
+    },
+    {
+      "case": "circle",
+      "passed": false,
+      "evidence": []
+    },
+    {
+      "case": "scale_preserved",
+      "passed": false,
+      "evidence": [
+        "translate(10 10) scale(2)",
+        "translate(-28.599 10.000)",
+        [
+          {
+            "code": "outside_canvas",
+            "ids": [
+              "bad"
+            ],
+            "applied": true,
+            "change": "outside_canvas: group 'g' translate -> -28.60 10.00"
+          }
+        ]
+      ]
+    },
+    {
+      "case": "input_protected",
+      "passed": false,
+      "evidence": {
+        "returncode": 1,
+        "changed": true
+      }
+    },
+    {
+      "case": "custom_refs",
+      "passed": false,
+      "evidence": [
+        [
+          "a-arr",
+          "a-box",
+          "label-a",
+          "panel-a"
+        ],
+        [
+          "box",
+          "box"
+        ]
+      ]
+    },
+    {
+      "case": "clip_ref",
+      "passed": false,
+      "evidence": "url(#a-a-clip)"
+    },
+    {
+      "case": "response_column",
+      "passed": false,
+      "evidence": {
+        "x": "concentration_nM",
+        "y": "sample",
+        "group": "sample",
+        "independent": "run",
+        "technical": "well",
+        "unit": "nM",
+        "group_label": "sample",
+        "run_label": "run"
+      }
+    },
+    {
+      "case": "low_doses",
+      "passed": false,
+      "evidence": {
+        "ticks": [
+          "0.01",
+          "0",
+          "1",
+          "10"
+        ],
+        "log_x_10": [
+          0.8200000000000001,
+          1.0,
+          1.18
+        ],
+        "xlim": [
+          -1.45,
+          1.45
+        ]
+      }
+    },
+    {
+      "case": "missing_gap",
+      "passed": false,
+      "evidence": "[[10.0, 80.0], [1.0], [1.0], [10.0], [80.0]]"
+    },
+    {
+      "case": "hit_flag",
+      "passed": false,
+      "evidence": [
+        "yes  †",
+        "negative  †",
+        "unknown"
+      ]
+    },
+    {
+      "case": "provenance",
+      "passed": false,
+      "evidence": {
+        "synthetic_added": true,
+        "rc": 0,
+        "qa": 0
+      }
+    },
+    {
+      "case": "qa_exit",
+      "passed": false,
+      "evidence": {
+        "rc": 0,
+        "qa": 1
+      }
+    }
+  ],
+  "replot_D1_qa": {
+    "returncode": 1,
+    "summary": {
+      "editable_text_objects": 20,
+      "raster_images": 0,
+      "named_objects": 74,
+      "errors": 1,
+      "warnings": 1,
+      "infos": 0
+    },
+    "findings": [
+      {
+        "code": "outside_canvas",
+        "ids": [
+          "text#33"
+        ],
+        "severity": "error",
+        "message": "Text 'Synthetic data. Wells merged p' extends beyond the right edge of the canvas",
+        "bbox_mm": {
+          "x": 0.9,
+          "y": 51.277,
+          "w": 93.917,
+          "h": 2.469
+        },
+        "overflow_mm": 4.817,
+        "suggestion": "Move the text or its group inside the viewBox, or enlarge the canvas."
+      },
+      {
+        "code": "font_unresolved",
+        "ids": [],
+        "severity": "warning",
+        "message": "Font families not found on this system; a fallback was used for measurement: Arial"
+      }
+    ]
+  }
+}

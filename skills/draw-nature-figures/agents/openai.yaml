@@ -1,0 +1,14 @@
+interface:
+  display_name: Nature 风格科研绘图
+  short_description: 绘制低饱和、可编辑矢量的科研 Scheme、机制图与图形摘要，并按实验设计绘制统计图、组合多面板图
+  default_prompt: 使用 $draw-nature-figures 将我的研究内容绘制为 Nature 风格科研示意图或数据图，保留 Illustrator
+    可编辑的文字与图形，并通过几何检查后交付 SVG、PDF 与 PNG。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

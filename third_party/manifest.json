@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-23",
+  "policy": "AGENTS.md section 3: open-source first, modular reuse; only actually tested modules may be marked included.",
+  "entries": [
+    {
+      "name": "SciPilot Figure Skill",
+      "source": "https://github.com/Haojae/scipilot-figure-skill",
+      "version_or_commit": "43098ddb9e6a6d142218540c114f9ed38922fc42",
+      "license": "MIT",
+      "copyright": "Copyright 2026 Haojae",
+      "status": "reference-only",
+      "local_path": null,
+      "verification": "v2.0: profile_data.py minimal trial on synthetic binding.csv; chart suggestion did not respect independent-run vs technical-well structure",
+      "notes": "No code copied."
+    },
+    {
+      "name": "Research Skills figures plugin",
+      "source": "https://github.com/neuromechanist/research-skills",
+      "version_or_commit": "20e020cf9706edaa74c5d97ea3eea5047398d7be",
+      "license": "BSD-3-Clause",
+      "copyright": "Copyright (c) 2026, Seyed (Yahya) Shirazi",
+      "status": "pending-verification",
+      "local_path": null,
+      "verification": "v2.0: only plugin metadata read; R1 evaluates check_svg.py, validate_fonts.py and palette functions",
+      "notes": "No code copied in v2.0."
+    },
+    {
+      "name": "Scientific Visualization (K-Dense scientific-agent-skills)",
+      "source": "https://github.com/K-Dense-AI/scientific-agent-skills",
+      "version_or_commit": "e4e38c16181e688f379e7fbe287a9fae882b447d",
+      "license": "MIT",
+      "copyright": "See upstream LICENSE",
+      "status": "reference-only",
+      "local_path": null,
+      "verification": "Rules adopted (never silently connect missing observations, declare zero/negative handling on log axes, distinguish missing/zero/censored); no code copied",
+      "notes": "Standalone 'Scientific-Visualization' repository does not exist (GitHub API 404)."
+    },
+    {
+      "name": "figure-compositor",
+      "source": "https://github.com/chinure/figure-compositor",
+      "version_or_commit": "4217bb582bef89b8e03fd56059842cd479d778a9",
+      "license": "MIT",
+      "copyright": "See upstream LICENSE",
+      "status": "pending-verification",
+      "local_path": null,
+      "verification": "Source acquired, no minimal trial executed yet",
+      "notes": "Not included until a real trial compares its id/clip/url rewrite with compose_svg.py."
+    },
+    {
+      "name": "Scientific SVG Redraw",
+      "source": "https://github.com/ShiweiWu-545/Scientific-Svg-Redraw",
+      "version_or_commit": "ae2a9e8b582deada4206fab254810be1070bad1d",
+      "license": null,
+      "copyright": null,
+      "status": "not-included",
+      "local_path": null,
+      "verification": "No LICENSE file in the repository; GitHub license metadata is null",
+      "notes": "No code may be copied. Only the documented Illustrator risk-list semantics are referenced."
+    }
+  ]
+}

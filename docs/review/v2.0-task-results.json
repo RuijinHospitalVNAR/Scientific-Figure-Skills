@@ -1,0 +1,666 @@
+{
+  "10_fixed_checks": {
+    "stdout": "Generated 10 SVG tests and 8 tasks in bench\\run_02\\inputs\nbaseline {'B': 1, 'G': 5, 'invalid': 0}\ncandidate {'B': 5, 'G': 5, 'invalid': 0}",
+    "exit": 0,
+    "seconds": 6.4,
+    "baseline": {
+      "summary": {
+        "B": 1,
+        "G": 5,
+        "invalid": 0
+      },
+      "cases": {
+        "B1": {
+          "pass": false,
+          "rc": 0,
+          "codes": []
+        },
+        "B2": {
+          "pass": false,
+          "rc": 0,
+          "codes": []
+        },
+        "B3": {
+          "pass": false,
+          "rc": 0,
+          "codes": []
+        },
+        "B4": {
+          "pass": false,
+          "rc": 0,
+          "codes": []
+        },
+        "B5": {
+          "pass": true,
+          "rc": 1,
+          "codes": [
+            "Duplicate object id: a"
+          ]
+        },
+        "G1": {
+          "pass": true,
+          "rc": 0,
+          "codes": []
+        },
+        "G2": {
+          "pass": true,
+          "rc": 0,
+          "codes": []
+        },
+        "G3": {
+          "pass": true,
+          "rc": 0,
+          "codes": []
+        },
+        "G4": {
+          "pass": true,
+          "rc": 0,
+          "codes": []
+        },
+        "G5": {
+          "pass": true,
+          "rc": 0,
+          "codes": []
+        }
+      }
+    },
+    "candidate": {
+      "summary": {
+        "B": 5,
+        "G": 5,
+        "invalid": 0
+      },
+      "cases": {
+        "B1": {
+          "pass": true,
+          "rc": 1,
+          "codes": [
+            [
+              "text_overlap",
+              [
+                "a",
+                "b"
+              ]
+            ]
+          ]
+        },
+        "B2": {
+          "pass": true,
+          "rc": 1,
+          "codes": [
+            [
+              "outside_canvas",
+              [
+                "a"
+              ]
+            ]
+          ]
+        },
+        "B3": {
+          "pass": true,
+          "rc": 1,
+          "codes": [
+            [
+              "overflow",
+              [
+                "box",
+                "t"
+              ]
+            ]
+          ]
+        },
+        "B4": {
+          "pass": true,
+          "rc": 1,
+          "codes": [
+            [
+              "arrow_gap",
+              [
+                "link",
+                "target"
+              ]
+            ]
+          ]
+        },
+        "B5": {
+          "pass": true,
+          "rc": 1,
+          "codes": [
+            [
+              "duplicate_id",
+              [
+                "a"
+              ]
+            ]
+          ]
+        },
+        "G1": {
+          "pass": true,
+          "rc": 0,
+          "codes": []
+        },
+        "G2": {
+          "pass": true,
+          "rc": 0,
+          "codes": []
+        },
+        "G3": {
+          "pass": true,
+          "rc": 0,
+          "codes": []
+        },
+        "G4": {
+          "pass": true,
+          "rc": 0,
+          "codes": []
+        },
+        "G5": {
+          "pass": true,
+          "rc": 0,
+          "codes": []
+        }
+      }
+    },
+    "inputs_identical_to_run_00": true
+  },
+  "blind_variants": {
+    "stdout": "variants: detected 5/5; false alarms 0/8",
+    "lines": [
+      "P_cjk_bad    PASS rc=1 engine=fonttools [('text_overlap', ['zh1', 'zh2'])]",
+      "P_cjk_good   PASS rc=0 engine=fonttools []",
+      "P_font       PASS rc=0 engine=fonttools [('font_unresolved', [])]",
+      "P_greek      PASS rc=0 engine=fonttools []",
+      "P_sub        PASS rc=0 engine=fonttools []",
+      "V1_bad       PASS rc=1 engine=fonttools [('text_overlap', ['title', 'note'])]",
+      "V1_good      PASS rc=0 engine=fonttools []",
+      "V2_bad       PASS rc=1 engine=fonttools [('outside_canvas', ['lbl'])]",
+      "V2_good      PASS rc=0 engine=fonttools []",
+      "V3_bad       PASS rc=1 engine=fonttools [('overflow', ['frame', 'cap'])]",
+      "V3_good      PASS rc=0 engine=fonttools []",
+      "V4_bad       PASS rc=1 engine=fonttools [('arrow_gap', ['flow', 'stage'])]",
+      "V4_good      PASS rc=0 engine=fonttools []",
+      ""
+    ],
+    "exit": 0
+  },
+  "fix_before_after": {
+    "B1": {
+      "before": [
+        [
+          "text_overlap",
+          [
+            "a",
+            "b"
+          ],
+          "error"
+        ]
+      ],
+      "before_rc": 1,
+      "applied": [
+        "moved 'b' x by 44.68 user units"
+      ],
+      "after": [],
+      "after_rc": 0
+    },
+    "B2": {
+      "before": [
+        [
+          "outside_canvas",
+          [
+            "a"
+          ],
+          "error"
+        ]
+      ],
+      "before_rc": 1,
+      "applied": [
+        "outside_canvas: group '?' translate -> 322.42 0.00"
+      ],
+      "after": [],
+      "after_rc": 0
+    },
+    "B3": {
+      "before": [
+        [
+          "overflow",
+          [
+            "box",
+            "t"
+          ],
+          "error"
+        ]
+      ],
+      "before_rc": 1,
+      "applied": [
+        "moved 't' by -25.49,0.00 user units to fit 'box'"
+      ],
+      "after": [],
+      "after_rc": 0
+    },
+    "B4": {
+      "before": [
+        [
+          "arrow_gap",
+          [
+            "link",
+            "target"
+          ],
+          "error"
+        ]
+      ],
+      "before_rc": 1,
+      "applied": [
+        "extended connector 'link' to the edge of 'target'"
+      ],
+      "after": [],
+      "after_rc": 0
+    }
+  },
+  "E1": {
+    "changed": [
+      "caption"
+    ],
+    "expect_unchanged": {
+      "fixed": "unchanged"
+    },
+    "violations": [],
+    "pdf_page_mm": [
+      100.0,
+      40.0
+    ],
+    "pdf_text": [
+      "Alpha",
+      "结合检测"
+    ],
+    "has_zh": true,
+    "has_binding": false,
+    "fonts": [
+      "IHURYO+MS-Gothic",
+      "SOVDHQ+MicrosoftYaHei",
+      "VTLNAQ+Verdana"
+    ],
+    "pdf_raster": 0,
+    "svg_has_image": false,
+    "fixed_region_identical_px": true,
+    "qa": {
+      "editable_text_objects": 2,
+      "raster_images": 0,
+      "named_objects": 4,
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0
+    },
+    "qa_rc": 0,
+    "edit_rc": 0
+  },
+  "D1_D2_D3": {
+    "D1": {
+      "task": "dose-response",
+      "processing_log": [
+        "48 rows, 1 missing MFI value(s) dropped from plotting (listed below)",
+        "missing: sample=B, run=2, well=2, concentration_nM=10",
+        "technical replicates ('well') merged per experiment: mean of valid wells",
+        "single valid well: sample=B, run=2, concentration_nM=10"
+      ],
+      "qa": {
+        "editable_text_objects": 20,
+        "raster_images": 0,
+        "named_objects": 74,
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0
+      },
+      "pdf_page_mm": [
+        90.0,
+        63.0
+      ],
+      "pdf_fonts": [
+        "FVPFSZ+ArialMT"
+      ],
+      "pdf_raster": 0,
+      "derived_rows": 24,
+      "suggestion": "dose-response lines, one line per independent experiment, control dose off the log axis",
+      "ten_nM_values": {
+        "A run1": [
+          "68.5",
+          "2"
+        ],
+        "A run2": [
+          "70.5",
+          "2"
+        ],
+        "A run3": [
+          "72.5",
+          "2"
+        ],
+        "B run1": [
+          "48.5",
+          "2"
+        ],
+        "B run2": [
+          "50.0",
+          "1"
+        ],
+        "B run3": [
+          "52.5",
+          "2"
+        ]
+      },
+      "zero_control_rows": 6
+    },
+    "D2": {
+      "task": "paired",
+      "processing_log": [
+        "3 paired observation(s), 1 unpaired",
+        "P4: post value missing; kept as a single point, no line, no imputation"
+      ],
+      "qa": {
+        "editable_text_objects": 16,
+        "raster_images": 0,
+        "named_objects": 52,
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0
+      },
+      "pdf_page_mm": [
+        90.0,
+        72.0
+      ],
+      "pdf_fonts": [
+        "FPBKDD+ArialMT"
+      ],
+      "pdf_raster": 0,
+      "derived_rows": 4,
+      "suggestion": "paired slope chart (pre -> post per subject), unpaired subjects shown as single points",
+      "observations": 7,
+      "paired": 3
+    },
+    "D3": {
+      "task": "ranked-counts",
+      "processing_log": [
+        "180 reads total across 5 entries",
+        "tie kept: v3, v4 share rank 3 with 20 reads",
+        "v5: 0 reads = not detected in this run; drawn as ND although flagged as a screen hit"
+      ],
+      "qa": {
+        "editable_text_objects": 22,
+        "raster_images": 0,
+        "named_objects": 69,
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0
+      },
+      "pdf_page_mm": [
+        90.0,
+        55.8
+      ],
+      "pdf_fonts": [
+        "FGQPYM+ArialMT",
+        "GWTXOC+ArialMT"
+      ],
+      "pdf_raster": 0,
+      "derived_rows": 5,
+      "suggestion": "ranked horizontal bars with hit highlighting; zero counts shown as not detected",
+      "ranks": {
+        "v1": [
+          "100",
+          "1",
+          "0"
+        ],
+        "v2": [
+          "40",
+          "2",
+          "1"
+        ],
+        "v3": [
+          "20",
+          "3",
+          "1"
+        ],
+        "v4": [
+          "20",
+          "3",
+          "0"
+        ],
+        "v5": [
+          "0",
+          "5",
+          "1"
+        ]
+      }
+    }
+  },
+  "S1": {
+    "qa": {
+      "editable_text_objects": 14,
+      "raster_images": 0,
+      "named_objects": 4,
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0
+    },
+    "qa_rc": 0,
+    "pdf_page_mm": [
+      264.58,
+      201.08
+    ],
+    "pdf_fonts": [
+      "QEVYNX+ArialMT",
+      "XKOWLD+Arial-BoldMT"
+    ],
+    "pdf_raster": 0,
+    "texts": [
+      "GPCR (7TM)",
+      "Extracellular",
+      "Intracellular",
+      "Binder A",
+      "Binder B",
+      "Predicted assembly only"
+    ],
+    "landspace_count": 0
+  },
+  "S2": {
+    "qa": {
+      "editable_text_objects": 25,
+      "raster_images": 0,
+      "named_objects": 15,
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0
+    },
+    "qa_rc": 0,
+    "pdf_page_mm": [
+      423.33,
+      238.12
+    ],
+    "pdf_fonts": [
+      "DUYSLD+ArialMT",
+      "EUDGCH+ArialMT",
+      "MYYXJC+Arial-BoldMT"
+    ],
+    "pdf_raster": 0,
+    "texts": [
+      "Generate",
+      "Assess",
+      "Validate",
+      "Energy refinement (optional)",
+      "Schematic energy landscape",
+      "Experimental feedback returns to the generation step"
+    ],
+    "landspace_count": 1
+  },
+  "M1": {
+    "page_mm": [
+      180.0,
+      43.3
+    ],
+    "width_within_0.2mm": true,
+    "panels": [
+      [
+        "a",
+        86.0,
+        34.4,
+        2.5
+      ],
+      [
+        "b",
+        86.0,
+        34.4,
+        2.5
+      ]
+    ],
+    "duplicate_ids": [],
+    "unresolved_refs": [],
+    "texts_found": {
+      "a": true,
+      "b": true,
+      "Panel A": true,
+      "Panel B": true
+    },
+    "fonts": [
+      "DPMWCA+Verdana",
+      "NKYJHN+Arial-BoldMT"
+    ],
+    "pdf_raster": 0,
+    "png": {
+      "width_px": 2400,
+      "height_px": 577,
+      "color_hits": {
+        "blue": 3075,
+        "purple": 3075,
+        "orange": 0,
+        "teal": 0
+      }
+    },
+    "rc": 0
+  },
+  "M2": {
+    "page_mm": [
+      180.0,
+      78.06
+    ],
+    "panels": [
+      [
+        "a",
+        79.603,
+        64.678
+      ],
+      [
+        "b",
+        92.397,
+        64.678
+      ]
+    ],
+    "duplicate_ids": [],
+    "unresolved_refs": [],
+    "fonts": [
+      "NTXBAC+ArialMT",
+      "VKUJTR+Arial-BoldMT"
+    ],
+    "pdf_raster": 0,
+    "texts_found": {
+      "a": true,
+      "b": true,
+      "Predicted assembly only (schematic).": true,
+      "No affinity, agonism or antagonism is claimed.": true,
+      "Extracellular": true,
+      "0": true,
+      "1": true,
+      "10": true
+    },
+    "png": {
+      "width_px": 2400,
+      "height_px": 1041,
+      "color_hits": {
+        "blue": 1644,
+        "purple": 1678,
+        "orange": 144,
+        "teal": 1124
+      }
+    },
+    "panel_a_changed": true,
+    "panel_b_identical": true,
+    "rc": 0
+  },
+  "vector_only_pdf": {
+    "raster_images": 0,
+    "fonts": [
+      "DQOUOK+Verdana"
+    ],
+    "page_mm": [
+      100.0,
+      40.0
+    ]
+  },
+  "legacy_regression": {
+    "check_svg_exit": 1,
+    "check_svg_errors": [
+      "Duplicate object id: a"
+    ],
+    "check_svg_keys": [
+      "editable_text_objects",
+      "errors",
+      "file",
+      "named_objects",
+      "raster_images"
+    ],
+    "figure_api_export": [
+      "legacy.pdf",
+      "legacy.png"
+    ],
+    "qa": {
+      "editable_text_objects": 6,
+      "raster_images": 0,
+      "named_objects": 4,
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0
+    },
+    "qa_rc": 0,
+    "note": "check_svg.py CLI unchanged (exit 1 on B5 duplicate id, legacy JSON keys); Figure/group/card/arrow(target=)/save/export smoke figure passes qa_svg"
+  },
+  "skill_format": {
+    "frontmatter_has_name": true,
+    "frontmatter_has_description": true,
+    "openai_yaml_name": true
+  },
+  "hashes": {
+    "before": {
+      "SKILL.md": "ccb0d2dc025c",
+      "scripts/nature_svg.py": "acdce6d23a26",
+      "scripts/check_svg.py": "f0c72e84b5d7",
+      "assets/style-reference.svg": "411914ae0e31",
+      "references/visual-spec.md": "efc1c16ebb4e",
+      "references/scientific-grammar.md": "29ba1564ec51"
+    },
+    "after": {
+      "SKILL.md": "72e2baeb313e",
+      "scripts/nature_svg.py": "f421b59c4552",
+      "scripts/check_svg.py": "f0c72e84b5d7",
+      "assets/style-reference.svg": "411914ae0e31",
+      "references/visual-spec.md": "efc1c16ebb4e",
+      "references/scientific-grammar.md": "29ba1564ec51",
+      "scripts/qa_svg.py": "086c19599d16",
+      "scripts/edit_svg.py": "92e56263a9a9",
+      "scripts/plot_data.py": "2b42d16ffbc1",
+      "scripts/compose_svg.py": "ad36185a8716",
+      "references/qa.md": "bcc41fdbe304",
+      "references/data-plotting.md": "01b38d388dbe",
+      "references/composition.md": "753f50eca7da",
+      "agents/openai.yaml": "9592e4b3dc71"
+    },
+    "unchanged": [
+      "scripts/check_svg.py",
+      "assets/style-reference.svg",
+      "references/visual-spec.md",
+      "references/scientific-grammar.md"
+    ],
+    "changed": [
+      "SKILL.md",
+      "scripts/nature_svg.py"
+    ]
+  },
+  "environment": {
+    "python": "3.11.15"
+  }
+}

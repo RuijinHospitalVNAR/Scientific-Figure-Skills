@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+bench_run/
+regress_run/
+qa_ext_run/
+plot_run/
+examples/*/first_run_*/
+examples/*/repro_*/
+*.log
+.DS_Store
+Thumbs.db
