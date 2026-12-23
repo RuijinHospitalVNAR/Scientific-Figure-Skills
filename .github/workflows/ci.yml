@@ -2,12 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "r1/**"]
   pull_request:
 
 jobs:
-  baseline:
-    name: Baseline (${{ matrix.os }})
+  test:
+    name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -20,7 +20,28 @@ jobs:
           python-version: '3.11'
       - name: Install Python dependencies
         run: python -m pip install --upgrade pip && python -m pip install fonttools matplotlib pandas pymupdf pillow
+      - name: Install Inkscape and fonts (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y inkscape fonts-liberation fonts-noto-cjk fonts-dejavu-core
+      - name: Install Inkscape (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          choco install inkscape -y --no-progress
+          if ($LASTEXITCODE -ne 0) { "SKIP_INKSCAPE=1" | Out-File -FilePath $env:GITHUB_ENV -Append }
       - name: Third-party manifest check
         run: python -B tools/check_third_party.py
-      - name: Fixed benchmark (baseline stability)
+      - name: Fixed benchmark
         run: python -B tests/benchmark/nature_figure_benchmark.py --out bench_run --baseline skills/draw-nature-figures/scripts/check_svg.py --candidate skills/draw-nature-figures/scripts/qa_svg.py
+      - name: Independent regression (21 cases)
+        run: python -B tests/regression/figure_v20_regression.py skills/draw-nature-figures --out regress_run
+      - name: Data plotting controls
+        run: python -B tests/regression/test_plot_controls.py plot_run
+      - name: Extended QA (Inkscape-dependent cases skip when unavailable)
+        run: python -B tests/regression/verify_qa_extended.py qa_ext_run
+      - name: Blind variants
+        run: |
+          python -B tests/blind/make_variants.py blind_run
+          python -B tests/blind/score.py blind_run skills/draw-nature-figures/scripts/qa_svg.py

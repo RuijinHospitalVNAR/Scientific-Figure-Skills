@@ -1,26 +1,55 @@
-# Third-Party Notices
+# Third-Party Notices（v2.0-R1）
 
-本仓库当前（v2.0 基线）**未纳入任何第三方代码**；技能运行时依赖由宿主环境提供，参考项目仅做思路借鉴，未复制代码。
+本技能包含以下第三方代码/数据，全部为"通过实际测试后纳入"的可追溯依赖（来源、版本、许可证见 `EXTERNAL-SOURCES.md` 与 `bench/r1/survey/MODULE-SURVEY.md`）。
 
-## 运行时依赖（不随仓库分发）
+## 1. svgelements
 
-| 包 / 程序 | 用途 | 许可证 |
+- 路径：`scripts/_vendor/svgelements/`（`svgelements.py`、`__init__.py`，未修改源文件）
+- 版本：1.9.6（PyPI wheel `svgelements-1.9.6`）
+- 来源：https://github.com/meerk40t/svgelements （commit 证据见 bench/r1/survey/runs/github_versions.json）
+- 许可证：MIT。版权声明（原文，见 `scripts/_vendor/svgelements/LICENSE`）：
+
+  Copyright (c) 2019 meerk40t
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+- 用途：SVG 路径（弧线/贝塞尔）精确包围盒与轮廓采样、transform 矩阵解析。本技能对 `S/s`、`T/t` 平滑命令先展开为显式 `C/Q` 后再调用（规避上游反射控制点缺陷，见 MODULE-SURVEY.md §2）。
+
+## 2. Research Skills — figures 插件（部分文件 vendor）
+
+- 来源：https://github.com/neuromechanist/research-skills ，`plugins/figures`，插件版本 v0.14.2，固定 commit `20e020cf9706edaa74c5d97ea3eea5047398d7be`（main，2026-12-22）
+- 许可证：BSD-3-Clause。版权声明（原文，见 `scripts/_vendor/LICENSE-research-skills.txt`）：
+
+  Copyright (c) 2026, Seyed (Yahya) Shirazi
+
+  Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met: （……完整三条款文本见上述 LICENSE 文件……）
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. …
+
+- Vendor 文件与改动：
+  1. `scripts/_vendor/rs_validate_fonts.py` ← `plugins/figures/skills/scientific-figure/scripts/validate_fonts.py`。
+     改动：仅将 `from lxml import etree` 替换为 lxml / 标准库 `rs_xml_compat` 双导入；验证逻辑未改动。
+  2. `scripts/_vendor/rs_palette.py` ← `plugins/figures/agents/figure-qa-scripts/check_svg.py` 中
+     `_hex_to_rgb`、`_rgb_distance`、`_is_near_gray`、`_extract_fill_stroke_colors`、`_palette_compliance` 五个函数。
+     改动：去除 lxml/theme_lib 依赖，改为显式十六进制白名单入参；函数体逻辑未改动。
+  3. `scripts/_vendor/rs_xml_compat.py`：本技能自研的 stdlib ElementTree→lxml 子集适配层（非第三方代码）。
+
+- 用途：期刊最小物理字号校验（`typography.journal_minimum_check`）与个人调色板合规审计（`--check-palette`）。
+
+## 3. 运行时依赖（不随技能分发，由宿主环境提供）
+
+| 包 | 用途 | 许可证 |
 |---|---|---|
-| fontTools | 文字度量引擎 | MIT |
-| matplotlib | 数据图生成（可选） | PSF/BSD 风格 |
-| pandas | 数据表读取（可选） | BSD-3-Clause |
-| PyMuPDF | 导出校验（可选） | AGPL-3.0 |
-| Pillow | 图像校验（可选） | HPND |
-| Inkscape（外部程序） | PDF/PNG 导出、渲染实测回退（可选） | GPL-3.0+（独立进程调用，不链接不分发） |
+| fontTools | 文字度量引擎 | MIT（BSD-3-Clause 兼容） |
+| matplotlib（可选） | 数据图生成 | PSF/BSD 风格 |
+| pandas（可选） | 数据表读取 | BSD-3-Clause |
+| Inkscape（可选外部程序，GPL-3.0+） | PDF/PNG 导出、渲染实测回退 | 以独立进程调用，不链接其代码，本技能不分发 |
+| PyMuPDF、Pillow（可选） | 导出校验 | AGPL-3.0 / HPND；仅校验脚本可选使用 |
 
-## 参考项目（仅思路借鉴，未复制代码）
+## 4. 明确不纳入
 
-| 项目 | 许可证 | 说明 |
-|---|---|---|
-| SciPilot Figure Skill（Haojae/scipilot-figure-skill） | MIT | v2.0 期做过最小试验，未复用代码 |
-| Research Skills · Figures（neuromechanist/research-skills） | BSD-3-Clause | v2.0 期仅读说明，未集成 |
-| Scientific Visualization（K-Dense-AI/scientific-agent-skills） | MIT | 采纳规则，未集成代码 |
-| Figure Compositor（chinure/figure-compositor） | MIT | 未验证，未集成 |
-| Scientific SVG Redraw（ShiweiWu-545/Scientific-Svg-Redraw） | 无许可证文件 | 仅文档层面参考风险清单语义，未复制代码 |
-
-R1 返修版在分支 `r1/v2.0-R1` 引入经实测的第三方模块（svgelements、Research Skills 部分函数），来源、版本与许可证见该分支的 `third_party/manifest.json` 与更新后的本文件。
+- Scientific-Svg-Redraw（无许可证文件）：仅文档层面参考其 Illustrator 风险清单语义，未复制任何代码。
+- figure-compositor（MIT）、SciPilot（MIT）、K-Dense scientific-visualization（MIT）：待完成最小实跑验证（MODULE-SURVEY.md §3.4），验证通过并复测前不纳入。
