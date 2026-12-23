@@ -14,15 +14,15 @@
       "files": [
         {
           "path": "skills/draw-nature-figures/scripts/_vendor/svgelements/svgelements.py",
-          "sha256": "4edfb37ec0ee00cc884c6d7f1fa8084393d3819c2136fa1c78fb0a0fb71f9576"
+          "sha256": "afc457c2c78966ae02858240f7f3933e2329c86c7dfc740ffd1d52c0c8b0da5f"
         },
         {
           "path": "skills/draw-nature-figures/scripts/_vendor/svgelements/__init__.py",
-          "sha256": "cf0c98651c7bff08ec91e82b04baec291d54ff7d04e030eb73af6d615f040dd0"
+          "sha256": "2ebdf05b3617d0b2b571789b66e96b3618f0a4e5e6a8b3b85a950ee88a2f9200"
         },
         {
           "path": "skills/draw-nature-figures/scripts/_vendor/svgelements/LICENSE",
-          "sha256": "897fa8febce28d8ba54db004219fde6e0ab95fdb92b54afe3c48277c1b2beebd"
+          "sha256": "060677a62bdcd35b0e3262554ef43fe54f48cc07d42588b290f8470b3e9d3293"
         }
       ],
       "verification": "Exact path/arc bbox vs dense-sampled ground truth; fixed benchmark 5/5+5/5, 21/21 regression, 12 extended checks. S/T smooth commands are expanded before use because of an upstream reflection bug (3.69 unit error measured).",
@@ -39,7 +39,7 @@
       "files": [
         {
           "path": "skills/draw-nature-figures/scripts/_vendor/rs_validate_fonts.py",
-          "sha256": "ad3524db77d6d3d606cfb7ffa9a0cb3192def99ac6c43e8cc6c1c6c8e68ab873"
+          "sha256": "b0be94b662f25f1963be2dfdbac149d6156306c318901481618ddd1b2efecd11"
         },
         {
           "path": "skills/draw-nature-figures/scripts/_vendor/LICENSE-research-skills.txt",
@@ -60,7 +60,7 @@
       "files": [
         {
           "path": "skills/draw-nature-figures/scripts/_vendor/rs_palette.py",
-          "sha256": "f3e54ac7e8c059cfd76cd0dedddf9eab887fc7e44ed5608decab4dce5d86cda2"
+          "sha256": "42bfa0067baa11193abd0294b0da7229125777f631715fceb22dc1d5f2e538c4"
         }
       ],
       "verification": "D1 figure palette audit: 0 off-palette colours; --check-palette emits off_palette findings.",
