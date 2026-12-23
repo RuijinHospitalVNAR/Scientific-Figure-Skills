@@ -1,0 +1,94 @@
+{
+  "inputs": [
+    "D:\\github_local\\draw-nature-figures\\deliverables_r1\\M2_panel_a.svg",
+    "D:\\github_local\\draw-nature-figures\\deliverables_r1\\plots\\D1.svg"
+  ],
+  "input_sha256": {
+    "D:\\github_local\\draw-nature-figures\\deliverables_r1\\M2_panel_a.svg": "efa2435b5084f481bc496ee30068114d9514d624e0f4eb54bcb57221b04abac4",
+    "D:\\github_local\\draw-nature-figures\\deliverables_r1\\plots\\D1.svg": "d5bcf0f09b6249af2f88566d5874c5434f04433e1bb21a8532a9ebdbff6ddee0"
+  },
+  "layout": {
+    "width_mm": 180.0,
+    "height_mm": 87.362,
+    "panels": [
+      {
+        "label": "a",
+        "id": "panel-a",
+        "x_mm": 2,
+        "y_mm": 9.47,
+        "width_mm": 73.191,
+        "height_mm": 59.468,
+        "aspect": 1.2308,
+        "ids_rewritten": 3,
+        "title_lines": 1,
+        "title_text": "Hypothetical binder-GPCR complex (schematic)"
+      },
+      {
+        "label": "b",
+        "id": "panel-b",
+        "x_mm": 79.191,
+        "y_mm": 9.47,
+        "width_mm": 98.809,
+        "height_mm": 75.892,
+        "aspect": 1.302,
+        "ids_rewritten": 68,
+        "title_lines": 1,
+        "title_text": "Flow binding signal by concentration (synthetic)"
+      }
+    ],
+    "gutter_mm": 4,
+    "margin_mm": 2,
+    "relative_widths": [
+      1.0,
+      1.35
+    ],
+    "label_mm": 3.5,
+    "title_mm": 2.8,
+    "equal_height": false,
+    "label_band_mm": 7.47,
+    "warnings": []
+  },
+  "verification": {
+    "svg": "D:\\github_local\\draw-nature-figures\\deliverables_r1\\M2\\M2.svg",
+    "duplicate_ids": [],
+    "unresolved_refs": [],
+    "unresolved_semantic_refs": [],
+    "semantic_refs_checked": 0,
+    "named_objects": 75,
+    "text_objects": 36,
+    "raster_images": 0,
+    "pdf": {
+      "page_mm": [
+        180.0,
+        87.36
+      ],
+      "texts_found": {
+        "a": true,
+        "b": true,
+        "Schematic hypothesis.": true,
+        "Extracellular": true,
+        "Intracellular": true,
+        "0": true,
+        "1": true,
+        "10": true
+      },
+      "fonts": [
+        "MJVEQT+Arial-BoldMT",
+        "OXVYMD+ArialMT"
+      ],
+      "raster_images": 0
+    },
+    "png": {
+      "width_px": 2400,
+      "height_px": 1165,
+      "color_hits": {
+        "blue": 2257,
+        "purple": 1133,
+        "orange": 173,
+        "teal": 853
+      }
+    },
+    "export_note": null
+  },
+  "reproduce": "python compose_svg.py --panels 'D:\\github_local\\draw-nature-figures\\deliverables_r1\\M2_panel_a.svg' 'D:\\github_local\\draw-nature-figures\\deliverables_r1\\plots\\D1.svg' --labels a b --titles 'Hypothetical binder-GPCR complex (schematic)' 'Flow binding signal by concentration (synthetic)' --relative-widths 1 1.35 --width-mm 180 --out 'D:\\github_local\\draw-nature-figures\\deliverables_r1\\M2' --name M2"
+}

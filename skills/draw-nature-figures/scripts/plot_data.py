@@ -1,22 +1,34 @@
 """Choose a chart from the experimental design, then plot the data faithfully.
 
     python plot_data.py binding.csv --suggest
-    python plot_data.py binding.csv --out OUT --name D1 [--width-mm 90]
-    python plot_data.py paired.csv --task paired --out OUT --name D2
+    python plot_data.py binding.csv --out OUT --name D1 [--width-mm 90] [--synthetic | --source TEXT]
+    python plot_data.py paired.csv --task paired --out OUT --name D2 --unit a.u.
     python plot_data.py clones.csv --task ranked-counts --out OUT --name D3
 
-Roles are inferred from column names and may be overridden with --independent,
---technical, --x (dose), --y (response), --group, --subject, --count, --flag.
-Outputs per run: NAME.svg (text kept editable), NAME.pdf, NAME.png,
-NAME_plot_table.csv (what was actually drawn) and NAME_summary.json (profile,
-suggestion, processing log, verification numbers, qa_svg self-check).
---suggest prints the recommendation only. Nothing is fitted, imputed or inferred
-beyond the table; 0-dose controls stay off the log axis; missing stays missing.
+Roles (independent experiment, technical replicate, dose, response, subject, count, hit flag,
+group) are inferred from column names with mutual exclusivity and may be overridden with
+--independent, --technical, --x, --y, --group, --subject, --count, --flag, --unit. Ambiguous
+structures return candidates and a needs_confirmation list instead of a guess.
+
+Data rules: technical replicates are merged within an independent experiment before drawing;
+independent experiments stay visible; a 0 dose is a control placed in its own slot off the log
+axis and never connected to the log-scaled doses; a missing level breaks the line; missing values
+are never imputed; ties share a rank; a zero count is "not detected" (no rank); hit flags are
+parsed explicitly; nothing is fitted and no affinity is inferred. The data source is stated only
+when given (--synthetic or --source); otherwise the figure says the source is not specified.
+
+Outputs per run: NAME.svg (text kept editable), NAME.pdf, NAME.png, NAME_plot_table.csv (what was
+drawn, with source row indices) and NAME_summary.json (profile, design, suggestion, processing log,
+exclusions, actual arguments, qa_svg self-check). Exit 1 when the self-check fails (outputs are
+kept as a draft and marked so in the summary); exit 2 when the data cannot be processed.
 """
 import argparse
+import hashlib
+import itertools
 import json
 import math
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -24,179 +36,350 @@ from pathlib import Path
 PALETTE = {"blue": "#527FA2", "purple": "#7C6BA3", "teal": "#58948D", "orange": "#C99455",
            "ink": "#223245", "muted": "#657487", "line": "#D8DFE7"}
 SERIES = [("blue", "o"), ("purple", "s"), ("teal", "^"), ("orange", "D")]
+RUN_STYLES = ["-", "--", ":", "-.", (0, (3, 1, 1, 1)), (0, (5, 1))]
+RUN_ALPHAS = [1.0, 0.85, 0.7, 0.6, 0.5, 0.45]
 ROLE_HINTS = {
-    "independent": ["run", "experiment", "exp", "batch", "biological_replicate", "bio_rep", "donor", "subject", "animal", "patient", "mouse"],
-    "technical": ["well", "technical_replicate", "tech_rep", "replicate_well"],
     "dose": ["concentration", "conc", "dose", "dilution"],
     "count": ["reads", "count", "counts", "abundance", "n_reads", "nreads"],
     "flag": ["screen_hit", "hit", "flag", "positive", "is_hit"],
-    "group": ["sample", "group", "condition", "treatment", "variant", "clone", "construct", "antibody"],
-    "subject": ["donor", "subject", "patient", "animal", "mouse", "id"],
+    "independent": ["run", "experiment", "exp", "batch", "biological_replicate", "bio_rep", "donor", "subject", "animal", "patient", "mouse"],
+    "technical": ["well", "technical_replicate", "tech_rep", "replicate_well"],
+    "subject": ["donor", "subject", "patient", "animal", "mouse"],
+    "group": ["sample", "group", "condition", "treatment", "variant", "clone", "construct", "antibody", "strain", "genotype"],
 }
+AMBIGUOUS_HINTS = ["replicate", "day", "time", "date", "plate", "column"]
 PRE_WORDS = ("pre", "before", "baseline", "t0")
 POST_WORDS = ("post", "after", "t1", "treated", "follow")
+CONCENTRATION_UNITS = {"M", "mM", "uM", "µM", "nM", "pM", "fM", "mg_ml", "ug_ml", "ng_ml", "mg_L", "g_L"}
+UNIT_RE = re.compile(r"^(?:[pnuµmkM]?(?:M|g|L|l|mol|m|s|min|h|Hz|V|W|A|J|Pa)|°C|cells|U|IU|cfu|CFU|dpi|rpm|%|a\.u\.)$")
+TRUE_VALUES = {"1", "true", "yes", "y", "hit", "positive", "t"}
+FALSE_VALUES = {"0", "false", "no", "n", "miss", "negative", "f"}
 
 
 def log(*parts):
     print(*parts, file=sys.stderr)
 
 
-# --------------------------------------------------------------------- profile
-
 def norm(name):
-    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
-
-
-UNIT_RE = re.compile(r"^(?:[pnuµmkM]?(?:M|g|L|l|mol|m|s|min|h|Hz|V|W|A|J|Pa)|°C|cells|U|IU|cfu|CFU|dpi|rpm|%|a\.u\.)$")
+    return re.sub(r"[^a-z0-9]+", "_", str(name).lower()).strip("_")
 
 
 def unit_of(name):
-    """Unit suffix after the last underscore when it is a recognisable unit (concentration_nM -> nM)."""
-    parts = name.rsplit("_", 1)
+    parts = str(name).rsplit("_", 1)
     return parts[1] if len(parts) == 2 and UNIT_RE.match(parts[1]) else None
 
 
-def infer_roles(columns):
-    roles = {}
-    for col in columns:
-        key = norm(col)
-        for role, hints in ROLE_HINTS.items():
-            if any(key == h or key.startswith(h + "_") or key.endswith("_" + h) for h in hints):
-                roles.setdefault(role, []).append(col)
-    # a column cannot be both independent and subject; prefer 'independent' for run/experiment
-    if "subject" in roles and "independent" in roles:
-        roles["subject"] = [c for c in roles["subject"] if c not in roles["independent"]]
-    return {k: v for k, v in roles.items() if v}
+def hint_match(column, hints):
+    key = norm(column)
+    return any(key == h or key.startswith(h + "_") or key.endswith("_" + h) for h in hints)
 
+
+# --------------------------------------------------------------------- profile
 
 def profile(df):
     columns = {}
     for col in df.columns:
         series = df[col]
-        numeric = bool(len(series.dropna())) and series.dropna().map(lambda v: isinstance(v, (int, float)) or (isinstance(v, str) and re.fullmatch(r"-?\d*\.?\d+", v.strip()) is not None)).all()
+        numeric = series.dropna().map(lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)).all() and len(series.dropna()) > 0
         values = series.dropna()
+        key = norm(col)
+        unit = unit_of(col)
+        is_id_name = key == "id" or key.endswith("_id") or key.startswith("id_")
+        all_int = numeric and all(float(v).is_integer() for v in values)
+        is_dose_like = hint_match(col, ROLE_HINTS["dose"]) or unit in CONCENTRATION_UNITS
+        id_like = bool(not is_dose_like and (is_id_name or (numeric and all_int and len(df) >= 8 and values.nunique() == len(df))))
         columns[col] = {"dtype": "numeric" if numeric else "categorical", "missing": int(series.isna().sum()),
-                        "n_unique": int(values.nunique()),
-                        "range": [float(values.astype(float).min()), float(values.astype(float).max())] if numeric and len(values) else None,
-                        "unit": unit_of(col)}
-    return {"rows": int(len(df)), "columns": columns, "inferred_roles": infer_roles(list(df.columns))}
+                        "n_unique": int(values.nunique()), "unit": unit,
+                        "id_like": id_like,
+                        "binary": numeric and values.nunique() <= 2 and set(values.astype(float)) <= {0.0, 1.0},
+                        "range": [float(values.astype(float).min()), float(values.astype(float).max())] if numeric and len(values) else None}
+    return {"rows": int(len(df)), "columns": columns}
 
 
-def load(path):
-    import pandas as pd
-    return pd.read_csv(path)
+def infer_roles(prof):
+    """One column -> at most one role. Priority: dose, count, flag, independent, technical, subject, group."""
+    roles, assigned = {}, set()
+    ambiguous = [c for c in prof["columns"] if hint_match(c, AMBIGUOUS_HINTS)]
+    for role in ("dose", "count", "flag", "independent", "technical", "subject", "group"):
+        for col, meta in prof["columns"].items():
+            if col in assigned or not hint_match(col, ROLE_HINTS[role]):
+                continue
+            if role == "dose" and not (meta["dtype"] == "numeric" and not meta["binary"] and not meta["id_like"]
+                                       and 3 <= meta["n_unique"] <= 12 and (hint_match(col, ["concentration", "conc", "dose", "dilution"]) or meta["unit"] in CONCENTRATION_UNITS)):
+                continue
+            if role == "count" and meta["dtype"] != "numeric":
+                continue
+            if role == "count" and not (meta["range"] and meta["range"][0] >= 0):
+                continue
+            roles.setdefault(role, []).append(col)
+            assigned.add(col)
+    # bare 0/1 columns are hit-flag candidates when no named flag exists
+    if "flag" not in roles:
+        for col, meta in prof["columns"].items():
+            if col not in assigned and meta["binary"]:
+                roles["flag"] = [col]
+                assigned.add(col)
+                break
+    # pre/post measurement columns are recognised by name, never as dose
+    for role in roles:
+        roles[role] = [c for c in roles[role] if not (norm(c) in PRE_WORDS or norm(c) in POST_WORDS)]
+    roles = {k: v for k, v in roles.items() if v}
+    if ambiguous:
+        roles["_ambiguous"] = [c for c in ambiguous if c not in assigned]
+    return roles
 
 
-# -------------------------------------------------------------------- suggest
-
-def decide_task(prof, roles):
+def resolve_design(prof, roles, args):
+    """Apply explicit overrides, make roles mutually exclusive, find the response column."""
     cols = prof["columns"]
-    numeric = [c for c, m in cols.items() if m["dtype"] == "numeric" and not (m["n_unique"] <= 2 and m["range"] and m["range"][0] == 0 and m["range"][1] == 1)]
-    dose = [c for c in roles.get("dose", []) if c in numeric] or [c for c in numeric if cols[c]["unit"] and 3 <= cols[c]["n_unique"] <= 12]
-    response = [c for c in numeric if c not in dose and c not in roles.get("independent", []) and c not in roles.get("technical", [])]
-    if roles.get("count") and roles.get("group"):
+    inferred = {k: list(v) for k, v in roles.items() if not k.startswith("_")}
+    ambiguous = list(roles.get("_ambiguous", []))
+    numeric = [c for c, m in cols.items() if m["dtype"] == "numeric" and not m["id_like"]]
+    pre = [c for c in numeric if norm(c) in PRE_WORDS]
+    post = [c for c in numeric if norm(c) in POST_WORDS]
+
+    explicit = {}
+    for role in ("independent", "technical", "group", "subject", "count", "flag"):
+        value = getattr(args, role, None)
+        if value:
+            explicit[role] = list(value)
+    if getattr(args, "x", None):
+        explicit["dose"] = [args.x]
+    if getattr(args, "y", None):
+        explicit["response"] = [args.y]
+
+    desired = {}
+    for role in ("dose", "response", "count", "flag", "group", "technical", "subject", "independent"):
+        desired[role] = explicit.get(role, inferred.get(role, []))
+
+    design = {role: [] for role in desired}
+    needs_confirmation = []
+    claim_order = list(explicit) + [r for r in ("dose", "count", "flag", "group", "technical", "subject", "independent", "response") if r not in explicit]
+    if pre and post and "subject" not in explicit:
+        claim_order.remove("subject")
+        claim_order.insert(claim_order.index("independent"), "subject")
+    claimed = {}
+    for role in claim_order:
+        for col in desired[role]:
+            if col not in cols:
+                needs_confirmation.append(f"role '{role}' names missing column '{col}'")
+                continue
+            if col in claimed:
+                if role in explicit and col in explicit.get(role, []):
+                    needs_confirmation.append(f"column '{col}' requested for both '{claimed[col]}' and '{role}'")
+                continue
+            claimed[col] = role
+            design[role].append(col)
+
+    used = set(claimed)
+    free = [c for c in numeric if c not in used and c not in ambiguous
+            and not (norm(c) in PRE_WORDS or norm(c) in POST_WORDS)]
+    design["response_candidates"] = free
+    if getattr(args, "y", None):
+        design["response"] = [args.y] if args.y in cols else []
+    elif len(free) == 1:
+        design["response"] = free
+    else:
+        design["response"] = []
+        if (design["dose"] or getattr(args, "x", None)) and not (pre and post):
+            needs_confirmation.append(f"response column candidates {free}; specify --y")
+    if ambiguous:
+        design["_ambiguous"] = ambiguous
+        needs_confirmation.append(f"ambiguous columns not auto-assigned ({ambiguous}); use --independent/--group/--x if intended")
+    u_pre = [cols[c]["unit"] for c in pre[:1]]
+    u_post = [cols[c]["unit"] for c in post[:1]]
+    if u_pre and u_post and u_pre[0] and u_post[0] and u_pre[0] != u_post[0] and not getattr(args, "unit", None):
+        needs_confirmation.append(f"pre/post units differ ({u_pre[0]} vs {u_post[0]}); confirm with --unit")
+    design["needs_confirmation"] = needs_confirmation
+    return design
+
+
+def decide_task(prof, design):
+    numeric = [c for c, m in prof["columns"].items() if m["dtype"] == "numeric"]
+    pairs = [c for c in numeric if norm(c) in PRE_WORDS]
+    posts = [c for c in numeric if norm(c) in POST_WORDS]
+    if design.get("count") and design.get("group") and not design.get("dose"):
         return "ranked-counts"
-    if dose and response:
+    if design.get("dose") and design.get("response"):
         return "dose-response"
-    pairs = [c for c in numeric if norm(c) in PRE_WORDS or any(norm(c).startswith(w) for w in PRE_WORDS)]
-    posts = [c for c in numeric if norm(c) in POST_WORDS or any(norm(c).startswith(w) for w in POST_WORDS)]
     if pairs and posts:
         return "paired"
     return "generic"
 
 
-def suggest(task, prof, roles, args):
+# -------------------------------------------------------------------- suggest
+
+def suggest(task, prof, design, args):
     cols = prof["columns"]
-    out = {"task": task}
+    out = {"task": task, "needs_confirmation": list(design.get("needs_confirmation", []))}
     if task == "dose-response":
-        indep = (args.independent or roles.get("independent", [None]))[0]
-        tech = (args.technical or roles.get("technical", [None]))[0]
-        numeric = [c for c, m in cols.items() if m["dtype"] == "numeric" and m["n_unique"] > 2]
-        dose = args.x or (roles.get("dose") or [c for c in numeric if cols[c]["unit"]])[0]
-        resp = args.y or [c for c in numeric if c != dose and c not in (indep, tech)][0]
+        dose = design["dose"][0]
+        resp = design["response"][0] if design["response"] else None
+        indep = (design.get("independent") or [None])[0]
+        tech = (design.get("technical") or [None])[0]
+        group = (design.get("group") or [None])[0]
+        unit = getattr(args, "unit", None) or cols[dose]["unit"]
         out.update(recommended="dose-response lines, one line per independent experiment, control dose off the log axis",
-                   why=[f"'{dose}' is a ordered dose with {cols[dose]['n_unique']} levels including 0",
-                        f"'{indep}' identifies independent experiments" if indep else "no independent-experiment column found; each row treated as one observation",
-                        f"'{tech}' are technical replicates and are merged per experiment first" if tech else "no technical-replicate column found"],
-                   roles={"x": dose, "y": resp, "group": (args.group or roles.get("group", [None]))[0], "independent": indep, "technical": tech},
+                   why=[f"'{dose}' is an ordered dose with {cols[dose]['n_unique']} levels" + (f" in {cols[dose]['unit'] or getattr(args, 'dose_unit', None)}" if (cols[dose]["unit"] or getattr(args, "dose_unit", None)) else ""),
+                        f"'{resp}' is the response" if resp else "no unique response column",
+                        f"'{indep}' identifies independent experiments" if indep else "no independent-experiment column found; each row is one observation",
+                        f"'{tech}' are technical replicates merged per experiment first" if tech else "no technical-replicate column found"],
+                   roles={"x": dose, "y": resp, "group": group, "independent": indep, "technical": tech,
+                          "dose_unit": getattr(args, "dose_unit", None) or cols[dose]["unit"], "unit": getattr(args, "unit", None),
+                          "group_label": (group or "Sample").replace("_", " ").capitalize(), "run_label": (indep or "run").replace("_", " ")},
                    alternatives=["mean ± SD per dose with points (hides run-to-run consistency)", "small multiples per group"],
-                   do_not=["fit a curve or derive EC50/Kd from these data", "plot technical wells as if independent", "place the 0 control on a log axis", "connect the 0 control with a sloped line"])
+                   do_not=["fit a curve or derive EC50/Kd from these data", "plot technical wells as if independent",
+                           "place the 0 control on a log axis", "connect the 0 control with a sloped line", "shift points off their true dose"])
     elif task == "paired":
         numeric = [c for c in cols if cols[c]["dtype"] == "numeric"]
-        pre = [c for c in numeric if norm(c) in PRE_WORDS or any(norm(c).startswith(w) for w in PRE_WORDS)][0]
-        post = [c for c in numeric if norm(c) in POST_WORDS or any(norm(c).startswith(w) for w in POST_WORDS)][0]
-        subject = (args.subject or roles.get("subject") or roles.get("independent") or [c for c in cols if cols[c]["dtype"] == "categorical"])[0]
+        pre_cols = [c for c in numeric if norm(c) in PRE_WORDS]
+        post_cols = [c for c in numeric if norm(c) in POST_WORDS]
+        if not pre_cols or not post_cols:
+            out.update(recommended="ambiguous paired design; specify pre/post columns explicitly",
+                       why=["pre/post measurement columns not unambiguously identified"], alternatives=[], do_not=["guess columns"])
+            return out
+        pre, post = pre_cols[0], post_cols[0]
+        subject = (design.get("subject") or design.get("independent") or [c for c in cols if cols[c]["dtype"] == "categorical"])[0]
+        unit = getattr(args, "unit", None) or unit_of(pre)
         out.update(recommended="paired slope chart (pre -> post per subject), unpaired subjects shown as single points",
-                   why=[f"'{pre}' and '{post}' are two measurements of the same subject",
-                        f"'{subject}' identifies the subject",
-                        "no unit column found; values shown as arbitrary units" if not unit_of(pre) else f"unit: {unit_of(pre)}"],
-                   roles={"pre": pre, "post": post, "subject": subject},
+                   why=[f"'{pre}' and '{post}' are two measurements of the same subject", f"'{subject}' identifies the subject",
+                        f"unit: {unit}" if unit else "no unit given; the axis states that the unit is not specified"],
+                   roles={"pre": pre, "post": post, "subject": subject, "unit": unit},
                    alternatives=["Bland-Altman if agreement is the question", "bar of deltas (loses individual change)"],
-                   do_not=["impute or zero-fill a missing post value", "draw a line for an unpaired subject", "hide the no-change subject"])
+                   do_not=["impute or zero-fill a missing value", "draw a line for an unpaired subject", "hide the no-change subject", "invent a unit"])
     elif task == "ranked-counts":
-        count = (args.count or roles.get("count", [None]))[0]
-        label = (args.group or roles.get("group", [None]))[0]
-        flag = (args.flag or roles.get("flag", [None]))[0]
-        out.update(recommended="ranked horizontal bars with hit highlighting; zero counts shown as not detected",
-                   why=[f"'{count}' is a count per '{label}'", f"'{flag}' marks screen hits" if flag else "no hit flag"],
+        count = design["count"][0]
+        label = design["group"][0]
+        flag = (design.get("flag") or [None])[0]
+        out.update(recommended="ranked horizontal bars with hit highlighting; zero counts shown as not detected without a rank",
+                   why=[f"'{count}' is a count per '{label}'", f"'{flag}' marks screen hits (parsed explicitly)" if flag else "no hit flag"],
                    roles={"count": count, "label": label, "flag": flag},
                    alternatives=["dot plot", "pie (not recommended)"],
-                   do_not=["infer affinity or function from abundance", "drop ties or rank them arbitrarily", "hide a hit with zero reads"])
+                   do_not=["infer affinity or function from abundance", "drop ties or rank them arbitrarily", "hide a hit with zero reads", "give a not-detected entry a rank"])
     else:
         out.update(recommended="inspect columns; no executable method for this shape in this version",
-                   why=["no dose/replicate structure, no paired columns and no count column recognized"], alternatives=[], do_not=[])
+                   why=["no dose/replicate structure, no paired columns and no count column recognised"], alternatives=[], do_not=[])
     return out
 
 
 # -------------------------------------------------------------------- prepare
 
+def hit_states(series):
+    """Explicit true/false/unknown parsing. Unrecognised values are returned as unknown and listed."""
+    states, unknown = [], set()
+    for value in series:
+        if value is None or (isinstance(value, float) and math.isnan(value)) or (not isinstance(value, (int, float, str))):
+            states.append(None)
+            continue
+        if isinstance(value, bool):
+            states.append(value)
+            continue
+        text = str(value).strip().lower()
+        if text in TRUE_VALUES or text in ("1", "1.0"):
+            states.append(True)
+        elif text in FALSE_VALUES or text in ("0", "0.0"):
+            states.append(False)
+        else:
+            states.append(None)
+            unknown.add(str(value))
+    return states, sorted(unknown)
+
+
 def prepare(task, df, roles):
     log_ = []
     if task == "dose-response":
-        x, y, indep, tech, group = roles["x"], roles["y"], roles["independent"], roles["technical"], roles.get("group")
-        rows = int(len(df))
+        x, y = roles["x"], roles["y"]
+        indep, tech, group = roles.get("independent"), roles.get("technical"), roles.get("group")
+        log_.append(f"{len(df)} rows; {int(df[y].isna().sum())} missing {y} value(s) excluded from plotting")
+        excluded = [{"row": int(i), "reason": f"{y} missing"} for i in df.index[df[y].isna()]]
         valid = df[df[y].notna()]
-        log_.append(f"{rows} rows, {int(df[y].isna().sum())} missing {y} value(s) dropped from plotting (listed below)")
-        for _, r in df[df[y].isna()].iterrows():
-            log_.append("missing: " + ", ".join(f"{c}={r[c]}" for c in df.columns if c != y))
         keys = [c for c in ([group, indep, x] if group else [indep, x]) if c]
         if tech:
-            agg = valid.groupby(keys, sort=False)[y].agg(["mean", "count"]).reset_index()
-            agg = agg.rename(columns={"mean": "value", "count": "n_wells"})
+            agg = valid.groupby(keys, sort=False)[y].agg(["mean", "count"]).reset_index().rename(columns={"mean": "value", "count": "n_wells"})
             log_.append(f"technical replicates ('{tech}') merged per experiment: mean of valid wells")
-            for _, r in agg[agg["n_wells"] == 1].iterrows():
-                log_.append("single valid well: " + ", ".join(f"{k}={r[k]}" for k in keys))
         else:
             agg = valid[keys + [y]].rename(columns={y: "value"})
             agg["n_wells"] = 1
-        agg = agg.rename(columns={x: "dose", indep: "run"} if indep else {x: "dose"})
+        rows_map = {}
+        for idx, row in valid.iterrows():
+            rows_map.setdefault(tuple(row[c] for c in keys), []).append(int(idx))
+        rename = {x: "dose"}
+        if indep:
+            rename[indep] = "run"
         if group:
-            agg = agg.rename(columns={group: "group"})
-        return agg, log_
+            rename[group] = "group"
+        agg = agg.rename(columns=rename)
+        keys_r = [rename.get(k, k) for k in keys]
+        agg["source_rows"] = [rows_map.get(tuple(r), []) for r in agg[keys_r].itertuples(index=False, name=None)]
+        grid = sorted(float(d) for d in df[x].dropna().unique())
+        # re-index every series to the full dose grid (all observed dose levels) so a missing level becomes an explicit gap
+        full = []
+        series_cols = [c for c in ("group", "run") if c in agg.columns]
+        grouped = agg.groupby(series_cols, sort=False) if series_cols else [((), agg)]
+        for key, part in grouped:
+            key = key if isinstance(key, tuple) else (key,)
+            for dose in grid:
+                hit_rows = part[part["dose"] == dose]
+                if len(hit_rows):
+                    full.append(hit_rows.iloc[0].to_dict())
+                else:
+                    row = {c: v for c, v in zip(series_cols, key)}
+                    row.update({"dose": dose, "value": float("nan"), "n_wells": 0, "source_rows": []})
+                    full.append(row)
+                    log_.append(f"missing level: {', '.join(f'{c}={v}' for c, v in zip(series_cols, key)) + ', ' if series_cols else ''}dose={dose:g} -> line break, no connection")
+        out = __import__("pandas").DataFrame(full)
+        for _, r in out[out["n_wells"] == 1].iterrows():
+            log_.append("single valid well: " + ", ".join(f"{c}={r[c]}" for c in series_cols + ["dose"]))
+        zero = out[out["dose"] == 0]
+        if group and len(zero):
+            sets = zero.groupby("group")["value"].apply(lambda s: tuple(sorted(round(float(v), 6) for v in s)))
+            if len(set(sets)) == 1 and len(sets) > 1:
+                log_.append("0-dose control values coincide across groups (points overlap in the control slot; kept per group, not merged)")
+        for e in excluded:
+            row = df.loc[e["row"]]
+            log_.append(f"excluded source row {e['row']}: {e['reason']} (" + ", ".join(f"{c}={row[c]}" for c in df.columns if c != y) + ")")
+        out.attrs["exclusions"] = excluded
+        return out, log_
     if task == "paired":
         pre, post, subject = roles["pre"], roles["post"], roles["subject"]
         out = df[[subject, pre, post]].copy().rename(columns={subject: "subject", pre: "pre", post: "post"})
+        out["source_row"] = [int(i) for i in out.index]
         out["paired"] = out["pre"].notna() & out["post"].notna()
         out["delta"] = (out["post"] - out["pre"]).where(out["paired"])
-        log_.append(f"{int(out['paired'].sum())} paired observation(s), {int((~out['paired']).sum())} unpaired")
-        for _, r in out[~out["paired"]].iterrows():
-            missing = "post" if pd_isna(r["post"]) else "pre"
-            log_.append(f"{r['subject']}: {missing} value missing; kept as a single point, no line, no imputation")
+        log_.append(f"{int(out['paired'].sum())} paired observation(s); {int((~out['paired']).sum())} not paired")
+        for _, r in out.iterrows():
+            missing = [c for c in ("pre", "post") if pd_isna(r[c])]
+            if not missing:
+                continue
+            if len(missing) == 2:
+                log_.append(f"{r['subject']}: both values missing; excluded, nothing drawn")
+            else:
+                log_.append(f"{r['subject']}: {missing[0]} missing; kept as a single point with no line, no imputation")
+        dup = out["subject"].duplicated()
+        if dup.any():
+            log_.append("duplicate subject ids: " + ", ".join(out.loc[dup, "subject"].astype(str)))
         return out, log_
     if task == "ranked-counts":
         count, label, flag = roles["count"], roles["label"], roles.get("flag")
         out = df[[label, count] + ([flag] if flag else [])].copy()
+        out["source_row"] = [int(i) for i in out.index]
         out = out.sort_values([count, label], ascending=[False, True], kind="mergesort").reset_index(drop=True)
-        out["rank"] = out[count].rank(ascending=False, method="min").astype(int)
-        out["tie"] = out[count].duplicated(keep=False)
         out["not_detected"] = out[count] == 0
-        log_.append(f"{int(out[count].sum())} reads total across {len(out)} entries")
+        out["rank"] = out[count].rank(ascending=False, method="min").where(~out["not_detected"])
+        out["tie"] = out[count].duplicated(keep=False) & ~out["not_detected"]
+        if flag:
+            states, unknown = hit_states(out[flag])
+            out["hit_state"] = states
+            if unknown:
+                log_.append(f"unrecognised hit values {unknown}: treated as unknown, not highlighted")
+            out = out.drop(columns=[flag])
+        log_.append(f"{int(out[count].sum())} reads in total across {len(out)} entries")
         for value, part in out.groupby(count, sort=False):
-            if len(part) > 1:
+            if len(part) > 1 and not bool(part["not_detected"].iloc[0]):
                 log_.append(f"tie kept: {', '.join(part[label].astype(str))} share rank {int(part['rank'].iloc[0])} with {value} reads")
         for _, r in out[out["not_detected"]].iterrows():
-            hit = bool(r[flag]) if flag else None
-            log_.append(f"{r[label]}: 0 reads = not detected in this run; drawn as ND" + (" although flagged as a screen hit" if hit else ""))
+            hit = r.get("hit_state")
+            log_.append(f"{r[label]}: 0 reads = not detected in this run; drawn as ND without a rank" + (" although flagged as a screen hit" if hit is True else ""))
         return out, log_
     return df, ["no derived table for this task"]
 
@@ -230,7 +413,7 @@ def new_fig(plt, width_mm, height_ratio=0.62):
 
 
 def pretty_label(column, unit=None, capitalize=False):
-    base = column
+    base = str(column)
     if unit and base.endswith("_" + unit):
         base = base[: -len(unit) - 1]
     base = base.replace("_", " ").strip()
@@ -238,129 +421,220 @@ def pretty_label(column, unit=None, capitalize=False):
     return text[0].upper() + text[1:] if capitalize and text else text
 
 
-def finish(fig, notes, width_mm, note_pt=7):
-    """Wrap the notes to the figure width, reserve space for them, then tighten the layout."""
-    import textwrap
-    max_chars = max(40, int(width_mm / 25.4 * 72 / (0.5 * note_pt)))
+def measured_wrap(fig, text, fontsize, max_frac=0.97):
+    """Wrap one note to the figure width using the actual renderer, not a character estimate."""
+    renderer = fig.canvas.get_renderer()
+    limit = fig.bbox.width * max_frac
+    probe = fig.text(0, 0, "", fontsize=fontsize)
+    try:
+        words, lines, current = text.split(), [], ""
+        for word in words:
+            candidate = (current + " " + word).strip()
+            probe.set_text(candidate)
+            if current and probe.get_window_extent(renderer).width > limit:
+                lines.append(current)
+                current = word
+            else:
+                current = candidate
+        if current:
+            lines.append(current)
+    finally:
+        fig.texts.remove(probe)
+    return lines
+
+
+def finish(fig, notes, width_mm, note_pt=7, min_axes_mm=42, top_pad_mm=0):
+    """Reserve physical height for notes and top legends so axes are never squashed or overlapped."""
+    fig.canvas.draw()
     lines = []
     for note in notes:
-        lines.extend(textwrap.wrap(note, max_chars) or [""])
-    fig.text(0.01, 0.012, "\n".join(lines), fontsize=note_pt, color=PALETTE["muted"], va="bottom", ha="left", linespacing=1.25)
-    fig_height_mm = fig.get_size_inches()[1] * 25.4
-    bottom = (len(lines) * note_pt * 1.25 * 25.4 / 72 + 3.0) / fig_height_mm
-    fig.tight_layout(rect=(0, bottom, 1, 1))
+        lines.extend(measured_wrap(fig, note, note_pt, max_frac=0.93) or [""])
+    line_h_mm = note_pt * 1.28 * 25.4 / 72.0
+    notes_h_mm = len(lines) * line_h_mm + 5.0
+    w_mm, h_mm = fig.get_figwidth() * 25.4, fig.get_figheight() * 25.4
+    total_h_mm = max(h_mm, min_axes_mm + top_pad_mm + notes_h_mm)
+    fig.set_size_inches(w_mm / 25.4, total_h_mm / 25.4)
+    bottom_frac = notes_h_mm / total_h_mm
+    top_frac = (1.0 - top_pad_mm / total_h_mm) if top_pad_mm else 1.0
+    fig.tight_layout(rect=(0, bottom_frac, 1, top_frac))
+    fig.text(3.0 / w_mm, 2.0 / total_h_mm, "\n".join(lines), fontsize=note_pt, color=PALETTE["muted"],
+             va="bottom", ha="left", linespacing=1.25)
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    note_artists = [t for t in fig.texts if t.get_text()]
+    note_top = max(t.get_window_extent(renderer).y1 for t in note_artists)
+    axes_bottom = min(ax.get_window_extent(renderer).y0 for ax in fig.axes)
+    # xlabel sits below ax.get_window_extent().y0, so compare against tight_layout's reserved band
+    band_bottom_px = bottom_frac * fig.bbox.height
+    if note_top > band_bottom_px - 2:
+        extra_mm = (note_top - band_bottom_px) / fig.bbox.height * total_h_mm + 2.0
+        bottom_frac = min(bottom_frac + extra_mm / total_h_mm, 0.6)
+        fig.tight_layout(rect=(0, bottom_frac, 1, top_frac))
     return lines
+
+
+def dose_positions(doses):
+    """log10 for positive doses; the 0 control gets its own slot one decade left of the smallest dose."""
+    positive = sorted(d for d in doses if d > 0)
+    pos = {d: math.log10(d) for d in positive}
+    if 0 in doses:
+        pos[0] = (math.log10(positive[0]) - 1.0) if positive else -1.0
+    return pos
 
 
 def plot_dose_response(derived, roles, width_mm, lang):
     plt = setup_matplotlib(lang)
-    fig = new_fig(plt, width_mm, 0.70)
+    fig = new_fig(plt, width_mm, 0.72)
     ax = fig.subplots()
-    groups = sorted(derived["group"].unique()) if "group" in derived else [None]
-    runs = sorted(derived["run"].unique()) if "run" in derived else [None]
-    dodge = {r: off for r, off in zip(runs, (-0.18, 0.0, 0.18, -0.09, 0.09, 0.27))}
-    alphas = {r: a for r, a in zip(runs, (1.0, 0.72, 0.48, 0.36))}
-    handles = []
-    singles = []
+    groups = sorted(derived["group"].dropna().unique()) if "group" in derived else [None]
+    runs = sorted(derived["run"].dropna().unique()) if "run" in derived else [None]
+    pos = dose_positions(set(float(d) for d in derived["dose"]))
+    positive_doses = sorted(d for d in pos if d > 0)
+    control_slot = pos.get(0)
+    jitters = (-0.16, 0.16, -0.24, 0.0, 0.24) if len(groups) > 1 else (0.0,)
+    group_jitter = {g: jitters[i % len(jitters)] for i, g in enumerate(groups)}
+    handles, singles = [], []
     for gi, g in enumerate(groups):
         color, marker = SERIES[gi % len(SERIES)]
         sub = derived[derived["group"] == g] if g is not None else derived
-        for r in runs:
-            part = sub[sub["run"] == r].sort_values("dose") if r is not None else sub.sort_values("dose")
-            pos = [(-1.0 if d == 0 else math.log10(d)) + dodge.get(r, 0.0) for d in part["dose"]]
-            on_axis = [d > 0 for d in part["dose"]]
-            ax.plot([p for p, ok in zip(pos, on_axis) if ok], [v for v, ok in zip(part["value"], on_axis) if ok],
-                    color=PALETTE[color], marker=marker, ms=3.6, lw=1.2, alpha=alphas.get(r, 1.0),
-                    markeredgecolor="white", markeredgewidth=0.5, zorder=3)
-            ax.plot([p for p, ok in zip(pos, on_axis) if not ok], [v for v, ok in zip(part["value"], on_axis) if not ok],
-                    color=PALETTE[color], marker=marker, ms=3.6, lw=0, alpha=alphas.get(r, 1.0),
-                    markeredgecolor="white", markeredgewidth=0.5, zorder=3, ls="none")
-            for (_, row), x in zip(part.iterrows(), pos):
-                if row["n_wells"] == 1:
-                    singles.append((x, row["value"], marker))
+        for ri, r in enumerate(runs):
+            part = sub[sub["run"] == r] if r is not None else sub
+            style, alpha = RUN_STYLES[ri % len(RUN_STYLES)], RUN_ALPHAS[ri % len(RUN_ALPHAS)]
+            if positive_doses:
+                body = part[part["dose"] > 0].set_index("dose").reindex(positive_doses)
+                ax.plot([pos[d] for d in positive_doses], body["value"].astype(float).tolist(), color=PALETTE[color], marker=marker,
+                        ms=3.6, lw=1.2, ls=style, alpha=alpha, markeredgecolor="white", markeredgewidth=0.5, zorder=3)
+            control = part[part["dose"] == 0]
+            if len(control) and control_slot is not None:
+                cx = [control_slot + (group_jitter[g] if len(groups) > 1 else 0.0)] * len(control)
+                ax.plot(cx, control["value"].astype(float).tolist(), color=PALETTE[color],
+                        marker=marker, ms=3.6, lw=0, ls="none", alpha=alpha, markeredgecolor="white", markeredgewidth=0.5, zorder=3)
+            for _, row in part.iterrows():
+                if row["n_wells"] == 1 and not pd_isna(row["value"]):
+                    singles.append((pos[float(row["dose"])], row["value"], marker))
         handles.append(plt.Line2D([], [], color=PALETTE[color], marker=marker, ms=4, lw=1.2, label=str(g) if g is not None else pretty_label(roles["y"])))
     for x, y, marker in singles:
         ax.plot([x], [y], marker=marker, ms=7.5, mfc="none", mec=PALETTE["orange"], mew=1.0, ls="none", zorder=4)
-    ax.axvline(-0.5, color=PALETTE["line"], lw=0.8, ls=(0, (2, 2)))
-    ticks = sorted({-1.0 if d == 0 else math.log10(d) for d in derived["dose"]})
+    ticks = sorted(pos.values())
+    labels = ["0" if d == 0 else f"{d:g}" for d in sorted(pos, key=lambda d: pos[d])]
+    if control_slot is not None and positive_doses:
+        ax.axvline((control_slot + pos[positive_doses[0]]) / 2, color=PALETTE["line"], lw=0.8, ls=(0, (2, 2)))
+    from matplotlib.ticker import NullLocator
+    ax.xaxis.set_minor_locator(NullLocator())
     ax.set_xticks(ticks)
-    ax.set_xticklabels(["0" if t == -1.0 else f"{10 ** t:g}" for t in ticks])
-    ax.set_xlim(-1.45, max(ticks) + 0.45)
-    ax.set_xlabel(pretty_label(roles["x"], roles.get("unit"), capitalize=True) + ", log scale; 0 = control")
-    ax.set_ylabel(pretty_label(roles["y"], capitalize=True))
-    leg1 = ax.legend(handles=handles, loc="upper left", title=(roles.get("group_label") or "Sample").capitalize(), title_fontsize=7)
+    ax.set_xticklabels(labels)
+    ax.set_xlim(ticks[0] - 0.45, ticks[-1] + 0.45)
+    x_unit = roles.get("dose_unit") or (roles.get("unit") if roles.get("unit") in CONCENTRATION_UNITS else unit_of(roles["x"]))
+    x_text = pretty_label(roles["x"], x_unit, capitalize=True)
+    ax.set_xlabel(x_text + (", log scale" if positive_doses else ""))
+    y_unit = roles.get("unit") if roles.get("unit") not in CONCENTRATION_UNITS else None
+    ax.set_ylabel(pretty_label(roles["y"], y_unit, capitalize=True) if y_unit else pretty_label(roles["y"], capitalize=True))
+    leg1 = ax.legend(handles=handles, loc="upper left", title=(roles.get("group_label") or "Sample"), title_fontsize=7)
     ax.add_artist(leg1)
     if len(runs) > 1:
-        run_handles = [plt.Line2D([], [], color=PALETTE["muted"], lw=1.2, alpha=alphas[r], label=f"{roles.get('run_label') or 'run'} {r}") for r in runs]
-        ax.legend(handles=run_handles, loc="lower right", title_fontsize=7)
-    notes = ["Synthetic data. Wells merged per experiment; each line = one independent experiment; the 0 control is not connected to the log-scaled doses.",
-             "Dashed line = axis break. No curve fitting." + (" Orange ring = single valid well." if singles else "")]
+        run_handles = [plt.Line2D([], [], color=PALETTE["muted"], lw=1.2, ls=RUN_STYLES[i % len(RUN_STYLES)], alpha=RUN_ALPHAS[i % len(RUN_ALPHAS)],
+                                  label=f"{roles.get('run_label') or 'run'} {r}") for i, r in enumerate(runs)]
+        ax.legend(handles=run_handles, loc="upper left", bbox_to_anchor=(1.01, 1.0), borderaxespad=0.0, fontsize=7, handlelength=2.2)
+    notes = ["Each line = one independent experiment at its true dose; technical wells merged per experiment." if roles.get("technical") else "Each line = one independent experiment.",
+             ("Positive doses are on a log10 axis; the 0 control sits in its own off-axis slot and is never connected to log-scaled doses." if control_slot is not None and positive_doses
+              else "Doses are plotted at log10(dose); no 0 control present." if positive_doses else "Only control (0) measurements present; no log axis.")
+             + " No curve fitting." + (" Orange ring = single valid well." if singles else "")
+             + (" Control points of different groups are slightly offset within the control slot only." if len(groups) > 1 else ""),
+             roles.get("source_note", "Data source: not specified.")]
     finish(fig, notes, width_mm)
     return fig
 
 
 def plot_paired(derived, roles, width_mm, lang):
+    import textwrap
     plt = setup_matplotlib(lang)
     fig = new_fig(plt, width_mm, 0.80)
     ax = fig.subplots()
-    unit = unit_of(roles["pre"]) or unit_of(roles["post"])
+    unit = roles.get("unit")
     for i, (_, r) in enumerate(derived.iterrows()):
         color, marker = SERIES[i % len(SERIES)]
         if r["paired"]:
             ax.plot([0, 1], [r["pre"], r["post"]], color=PALETTE[color], lw=1.3, marker=marker, ms=4.5,
-                    markeredgecolor="white", markeredgewidth=0.5, label=str(r["subject"]), zorder=3)
-        else:
+                    markeredgecolor="white", markeredgewidth=0.5, label=textwrap.fill(str(r["subject"]), 24), zorder=3)
+        elif not (pd_isna(r["pre"]) and pd_isna(r["post"])):
             x, y = (0, r["pre"]) if not pd_isna(r["pre"]) else (1, r["post"])
-            ax.plot([x], [y], marker=marker, ms=6, mfc="white", mec=PALETTE[color], mew=1.3, ls="none", label=f"{r['subject']} ({'post' if x == 0 else 'pre'} n/a)", zorder=3)
+            ax.plot([x], [y], marker=marker, ms=6, mfc="white", mec=PALETTE[color], mew=1.3, ls="none",
+                    label=textwrap.fill(f"{r['subject']} ({'post' if x == 0 else 'pre'} missing)", 24), zorder=3)
     ax.set_xticks([0, 1])
     ax.set_xticklabels([pretty_label(roles["pre"]).capitalize(), pretty_label(roles["post"]).capitalize()])
     ax.set_xlim(-0.3, 1.5)
-    ax.set_ylabel(pretty_label(roles["pre"], unit).split(" (")[0] if unit else "Measurement (a.u.)")
+    pre_label = pretty_label(roles["pre"], unit) if unit else pretty_label(roles["pre"]).capitalize() + " (unit not specified)"
+    ax.set_ylabel(pre_label)
     ax.legend(loc="center left", bbox_to_anchor=(1.01, 0.5), title=(roles.get("subject") or "subject").capitalize(), title_fontsize=7)
-    finish(fig, ["Synthetic data. One line per subject with both measurements; a subject lacking a post value is a single open point with no line.",
-                 "No imputation; an unchanged subject is drawn as a flat line."], width_mm)
+    both_missing = int((derived["pre"].isna() & derived["post"].isna()).sum())
+    finish(fig, ["One line per subject with both measurements; a subject lacking one value is a single open point at the measured side.",
+                 "No imputation; an unchanged subject is drawn as a flat line." + (f" {both_missing} subject(s) missing both values are omitted." if both_missing else ""),
+                 roles.get("source_note", "Data source: not specified.")], width_mm)
     return fig
 
 
 def plot_ranked_counts(derived, roles, width_mm, lang):
     plt = setup_matplotlib(lang)
-    fig = new_fig(plt, width_mm, 0.62)
-    ax = fig.subplots()
     count, label, flag = roles["count"], roles["label"], roles.get("flag")
-    ys = list(range(len(derived)))[::-1]
-    for y, (_, r) in zip(ys, derived.iterrows()):
-        hit = bool(r[flag]) if flag else False
-        color = PALETTE["orange"] if hit else PALETTE["blue"]
-        if r["not_detected"]:
-            ax.barh(y, 0.0, color="none", edgecolor=PALETTE["muted"], hatch="////", lw=0.8)
-            ax.plot([0], [y], marker="x", ms=5, color=PALETTE["muted"], mew=1.0, ls="none")
-            ax.annotate("ND (0 reads)", (0, y), xytext=(6, 0), textcoords="offset points", fontsize=7, color=PALETTE["muted"], va="center")
-        else:
-            ax.barh(y, r[count], height=0.62, color=color, edgecolor="white", lw=0.5)
-            ax.annotate(f"{int(r[count])}", (r[count], y), xytext=(3, 0), textcoords="offset points", fontsize=7, va="center")
-    labels = []
-    for _, r in derived.iterrows():
-        text = str(r[label])
-        if r["tie"]:
-            text += f"  (rank {r['rank']}=)"
-        if flag and bool(r[flag]):
-            text += "  †"
-        labels.append(text)
-    ax.set_yticks(ys)
-    ax.set_yticklabels(labels)
-    ax.set_xlabel(pretty_label(count, unit_of(count) or "reads") if not norm(count).endswith("reads") else "Reads")
-    ax.set_xlim(0, derived[count].max() * 1.18 if derived[count].max() else 1)
-    hit_label = f"† screen hit ({flag})" if flag else "† screen hit"
-    handles = [plt.Line2D([], [], marker="s", ls="none", color=PALETTE["blue"], label="not a screen hit"),
-               plt.Line2D([], [], marker="s", ls="none", color=PALETTE["orange"], label=hit_label),
-               plt.Line2D([], [], marker="x", ls="none", color=PALETTE["muted"], label="ND = not detected (0 reads)")]
-    ax.legend(handles=handles, loc="lower right", fontsize=6.5)
-    finish(fig, [f"Synthetic data. {int(derived[count].sum())} reads in total; equal counts share a rank.",
-                 "Abundance does not indicate binding affinity or function."], width_mm)
+    has_states = "hit_state" in derived.columns
+    n = len(derived)
+    ncols = max(1, math.ceil(n / 24)) if n > 24 else 1
+    per_col = math.ceil(n / ncols)
+    fig = new_fig(plt, width_mm * ncols, max(0.52, min(0.85, 0.032 * min(per_col, 24) + 0.28)))
+    axes = [fig.add_subplot(1, ncols, i + 1) for i in range(ncols)]
+    maximum = float(derived[count].max()) if n else 1.0
+    maximum = maximum if maximum > 0 else 1.0
+    handles = [plt.Line2D([], [], marker="s", ls="none", color=PALETTE["blue"], label="not hit" if has_states else "entry"),
+               plt.Line2D([], [], marker="x", ls="none", color=PALETTE["muted"], label="ND (0 reads), no rank")]
+    if has_states:
+        handles.insert(1, plt.Line2D([], [], marker="s", ls="none", color=PALETTE["orange"], label="hit †"))
+    for ci, ax in enumerate(axes):
+        chunk = derived.iloc[ci * per_col:(ci + 1) * per_col]
+        ys = list(range(len(chunk)))[::-1]
+        for y, (_, r) in zip(ys, chunk.iterrows()):
+            state = r["hit_state"] if has_states else None
+            hit = bool(state) if state is not None and not pd_isna(state) else False
+            color = PALETTE["orange"] if hit else PALETTE["blue"]
+            if r["not_detected"]:
+                ax.barh(y, 0.03 * maximum, height=0.62, facecolor="none", edgecolor=PALETTE["muted"], hatch="////", lw=0.7)
+                ax.plot([-0.045 * maximum], [y], marker="x", ms=5, color=PALETTE["muted"], mew=1.1, ls="none", clip_on=False, zorder=4)
+                ax.annotate("ND", (0.035 * maximum, y), xytext=(4, 0), textcoords="offset points", fontsize=7, color=PALETTE["muted"], va="center")
+            else:
+                ax.barh(y, r[count], height=0.62, color=color, edgecolor="white", lw=0.5)
+                ax.annotate(f"{int(r[count])}", (r[count], y), xytext=(3, 0), textcoords="offset points", fontsize=7, va="center")
+        labels = []
+        for _, r in chunk.iterrows():
+            text = str(r[label])
+            if r["tie"]:
+                text += f"  (rank {int(r['rank'])}=)"
+            state = r["hit_state"] if has_states else None
+            if state is not None and not pd_isna(state) and bool(state):
+                text += "  †"
+            labels.append(text)
+        ax.set_yticks(ys)
+        ax.set_yticklabels(labels, fontsize=8)
+        ax.set_xlim(-0.10 * maximum, maximum * 1.18)
+        ax.set_xlabel("Reads" if norm(count).endswith("reads") else pretty_label(count))
+        ax.tick_params(axis="y", length=2.5)
+    # Vertical in-axes legend: stays inside the canvas for every font (DejaVu is wider than Arial)
+    # and never covers the bars (the longest bar is at the top, the ND entry at the bottom left).
+    axes[0].legend(handles=handles, loc="lower right", ncol=1, fontsize=7, frameon=False,
+                   labelspacing=0.35, borderaxespad=0.6, handletextpad=0.5)
+    legend_note = (f"Orange bars and † = screen hit from '{flag}'; 'not hit' = explicit false or unknown flag (unknown values are never highlighted). "
+                   if has_states else "No hit-flag column supplied; no hit highlighting is applied. ")
+    finish(fig, [f"{int(derived[count].sum())} reads in total; equal counts share a rank (method='min'). ND (0 reads) is hatched with an x at 0 and no rank. "
+                 + ("Long lists are split across side-by-side panels of at most 24 entries. " if ncols > 1 else "") + legend_note,
+                 "Abundance does not indicate binding affinity or function.",
+                 roles.get("source_note", "Data source: not specified.")], width_mm,
+           min_axes_mm=max(36, 5.4 * min(per_col, 24) + 12))
     return fig
 
 
 # ----------------------------------------------------------------------- main
+
+def sha256(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
 
 def main():
     parser = argparse.ArgumentParser(description="Design-aware chart suggestion and faithful plotting.")
@@ -371,43 +645,51 @@ def main():
     parser.add_argument("--name", default="figure")
     parser.add_argument("--width-mm", type=float, default=90)
     parser.add_argument("--lang", default="en", choices=["en", "zh"])
+    parser.add_argument("--unit", help="unit of the response / measurement (e.g. MFI, a.u.); only shown when explicitly known")
+    parser.add_argument("--dose-unit", help="dose unit override for the x axis (default: unit parsed from dose column name)")
+    parser.add_argument("--synthetic", action="store_true", help="declare the table as synthetic test data")
+    parser.add_argument("--source", help="free-text data source shown on the figure (e.g. experiment date, assay)")
     for role in ("independent", "technical", "group", "subject", "count", "flag"):
         parser.add_argument(f"--{role}", action="append", help=f"column acting as {role}")
     parser.add_argument("--x", help="dose/concentration column")
     parser.add_argument("--y", help="response column")
     args = parser.parse_args()
 
-    df = load(args.csv)
+    try:
+        df = load(args.csv)
+    except Exception as exc:
+        print(json.dumps({"status": "error", "error": f"cannot read CSV: {exc}"}, ensure_ascii=True))
+        return 2
     prof = profile(df)
-    roles = dict(prof["inferred_roles"])
-    for role in ("independent", "technical", "group", "subject", "count", "flag"):
-        if getattr(args, role):
-            roles[role] = getattr(args, role)
-    task = args.task if args.task != "auto" else decide_task(prof, roles)
-    suggestion = suggest(task, prof, roles, args)
-    if args.x:
-        suggestion["roles"]["x"] = args.x
-    if args.y and "roles" in suggestion:
-        suggestion["roles"]["y"] = args.y
-    if task == "dose-response" and "roles" in suggestion:
-        suggestion["roles"]["unit"] = prof["columns"][suggestion["roles"]["x"]]["unit"]
-        suggestion["roles"]["group_label"] = suggestion["roles"].get("group", "").replace("_", " ") if suggestion["roles"].get("group") else "Sample"
-        suggestion["roles"]["run_label"] = suggestion["roles"]["independent"] if suggestion["roles"].get("independent") else "run"
-
+    design = resolve_design(prof, infer_roles(prof), args)
+    task = args.task if args.task != "auto" else decide_task(prof, design)
+    suggestion = suggest(task, prof, design, args)
+    roles = suggestion.get("roles", {})
+    source_note = ("Synthetic data" + (f" ({args.source})" if args.source else "") + ".") if args.synthetic else \
+                  (f"Data source: {args.source}." if args.source else "Data source: not specified.")
     if args.suggest or not args.out:
-        print(json.dumps({"profile": prof, "suggestion": suggestion}, ensure_ascii=False, indent=2))
+        print(json.dumps({"profile": prof, "design": design, "suggestion": suggestion, "source_note": source_note,
+                          "arguments": vars(args) | {"csv": str(args.csv), "out": str(args.out) if args.out else None}}, ensure_ascii=True, indent=2, default=str))
         return 0
+    blocking = [m for m in design.get("needs_confirmation", []) if m.startswith("role '") and "missing column" in m or m.startswith("column '")]
+    unit_conflict = [m for m in design.get("needs_confirmation", []) if m.startswith("pre/post units differ")]
+    if task == "generic" or not roles.get("y" if task == "dose-response" else "pre" if task == "paired" else "count") or blocking or unit_conflict:
+        log("[plot_data] design ambiguous; run with --suggest and confirm roles:", json.dumps(design.get("needs_confirmation", [])))
+        print(json.dumps({"status": "needs_confirmation", "design": design, "suggestion": suggestion}, ensure_ascii=True, indent=2, default=str))
+        return 2
 
-    derived, processing = prepare(task, df, suggestion["roles"]) if task != "generic" else (df, [])
-    if derived is None:
-        derived, processing = df, []
-    fig = {"dose-response": plot_dose_response, "paired": plot_paired, "ranked-counts": plot_ranked_counts}[task](derived, suggestion["roles"], args.width_mm, args.lang)
+    try:
+        derived, processing = prepare(task, df, roles)
+    except Exception as exc:
+        print(json.dumps({"status": "error", "error": f"cannot prepare data: {exc}"}, ensure_ascii=True))
+        return 2
+    roles["source_note"] = source_note
+    fig = {"dose-response": plot_dose_response, "paired": plot_paired, "ranked-counts": plot_ranked_counts}[task](derived, roles, args.width_mm, args.lang)
     args.out.mkdir(parents=True, exist_ok=True)
     base = args.out / args.name
     for ext in ("svg", "pdf", "png"):
         fig.savefig(base.with_suffix("." + ext), facecolor="white")
-    plt_mod = sys.modules["matplotlib.pyplot"]
-    plt_mod.close(fig)
+    sys.modules["matplotlib.pyplot"].close(fig)
     derived.to_csv(base.with_name(base.name + "_plot_table.csv"), index=False)
 
     qa = None
@@ -416,22 +698,32 @@ def main():
         proc = subprocess.run([sys.executable, "-B", str(qa_script), str(base.with_suffix(".svg")), "--json"],
                               capture_output=True, text=True, encoding="utf-8", timeout=120)
         try:
-            qa = json.loads(proc.stdout)
-            qa = {"returncode": proc.returncode, "summary": qa["summary"], "findings": qa["findings"]}
+            qa = {"returncode": proc.returncode, "summary": json.loads(proc.stdout)["summary"], "findings": json.loads(proc.stdout)["findings"]}
         except ValueError:
-            qa = {"returncode": proc.returncode, "error": proc.stderr[-300:]}
+            qa = {"returncode": proc.returncode or 2, "error": proc.stderr[-300:]}
+    status = "ok" if qa and qa.get("returncode") == 0 else "draft_qa_failed"
     summary = {
-        "input": str(args.csv), "task": task, "width_mm": args.width_mm, "lang": args.lang,
-        "profile": prof, "suggestion": suggestion, "processing_log": processing,
+        "status": status,
+        "input": {"path": str(args.csv), "sha256": sha256(args.csv), "rows": int(len(df))},
+        "task": task, "width_mm": args.width_mm, "lang": args.lang, "unit": args.unit, "dose_unit": args.dose_unit,
+        "profile": prof, "design": design, "suggestion": suggestion, "processing_log": processing,
+        "exclusions": derived.attrs.get("exclusions", []),
+        "source_note": source_note, "synthetic": args.synthetic,
         "derived_rows": int(len(derived)),
         "outputs": [str(base.with_suffix("." + e)) for e in ("svg", "pdf", "png")] + [str(base.with_name(base.name + "_plot_table.csv"))],
         "qa_svg": qa,
-        "reproduce": f"python plot_data.py {args.csv.name} --task {task} --out {args.out.name} --name {args.name} --width-mm {args.width_mm:g}",
+        "arguments": {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(args).items()},
+        "reproduce": shlex.join(["python", Path(__file__).name] + sys.argv[1:]),
     }
     base.with_name(base.name + "_summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
-    print(json.dumps({"task": task, "outputs": summary["outputs"], "processing_log": processing,
-                      "qa_svg": qa["summary"] if qa and "summary" in qa else qa}, ensure_ascii=False, indent=2))
-    return 0
+    print(json.dumps({"status": status, "task": task, "outputs": summary["outputs"], "processing_log": processing,
+                      "qa_svg": qa.get("summary") if qa and "summary" in qa else qa}, ensure_ascii=True, indent=2, default=str))
+    return 0 if status == "ok" else 1
+
+
+def load(path):
+    import pandas as pd
+    return pd.read_csv(path)
 
 
 if __name__ == "__main__":

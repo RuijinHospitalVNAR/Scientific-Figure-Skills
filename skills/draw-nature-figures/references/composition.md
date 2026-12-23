@@ -10,10 +10,10 @@ Compose existing editable panels instead of redrawing them: `python scripts/comp
 
 ## Safety and editability
 
-Panels containing `<script>` or external `http(s)` links are refused. The composite is pure vector with real text; PDF is exported through Inkscape (`nature_svg.Figure.export`) and the PNG preview is rendered at the requested pixel width.
+Panels are accepted only as static SVG with local references: `<script>`, event handler attributes, `<foreignObject>`, CSS `@import`, non-local `url(...)`, animation elements and external/data-non-image `href` are refused before any renderer runs. The composite is pure vector with real text; PDF is exported through Inkscape (`nature_svg.Figure.export`) and the PNG preview is rendered at the requested pixel width.
 
 ## Verify before delivery
 
 `NAME_compose.json` records the layout and a verification block: duplicate ids and unresolved references (must be empty), the PDF page size in mm (compare with the requested width), whether panel texts and labels are extractable, the embedded font list, the number of raster images (0 for vector panels) and colour presence in the PNG. Run `qa_svg.py` on the composite as well; its `duplicate_id` and `unresolved_url_ref` codes catch what composition most often breaks.
 
-Local edits stay local: change one panel with `edit_svg.py`, recompose, and confirm the other panel's subtree is canonically unchanged. Nested `<svg>` elements import into Illustrator as clip groups; fonts referenced by the panels must be installed on the editing machine.
+Local edits stay local: change one panel with `edit_svg.py`, recompose, and confirm the other panel's subtree is canonically unchanged. What has been verified for composites: SVG grouping and panel nesting, PDF text extractability, zero raster objects and colour presence. How nested `<svg>` panels behave when imported into Illustrator is **not verified** — treat editor compatibility as untested until checked on a real installation; fonts referenced by the panels must be installed on the editing machine.

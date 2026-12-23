@@ -1,0 +1,189 @@
+{
+  "status": "ok",
+  "input": {
+    "path": "D:\\github_local\\draw-nature-figures\\bench\\run_02\\inputs\\binding.csv",
+    "sha256": "8f2ffe42b0dd0ebd7b7c6c5ab9efeeb135b8e1ec10e9093701d13a14b8fa1740",
+    "rows": 48
+  },
+  "task": "dose-response",
+  "width_mm": 90,
+  "lang": "en",
+  "unit": null,
+  "dose_unit": null,
+  "profile": {
+    "rows": 48,
+    "columns": {
+      "sample": {
+        "dtype": "categorical",
+        "missing": 0,
+        "n_unique": 2,
+        "unit": null,
+        "id_like": false,
+        "binary": "False",
+        "range": null
+      },
+      "run": {
+        "dtype": "numeric",
+        "missing": 0,
+        "n_unique": 3,
+        "unit": null,
+        "id_like": false,
+        "binary": false,
+        "range": [
+          1.0,
+          3.0
+        ]
+      },
+      "well": {
+        "dtype": "numeric",
+        "missing": 0,
+        "n_unique": 2,
+        "unit": null,
+        "id_like": false,
+        "binary": false,
+        "range": [
+          1.0,
+          2.0
+        ]
+      },
+      "concentration_nM": {
+        "dtype": "numeric",
+        "missing": 0,
+        "n_unique": 4,
+        "unit": "nM",
+        "id_like": false,
+        "binary": false,
+        "range": [
+          0.0,
+          100.0
+        ]
+      },
+      "MFI": {
+        "dtype": "numeric",
+        "missing": 1,
+        "n_unique": 41,
+        "unit": null,
+        "id_like": false,
+        "binary": false,
+        "range": [
+          18.0,
+          113.9090909090909
+        ]
+      }
+    }
+  },
+  "design": {
+    "dose": [
+      "concentration_nM"
+    ],
+    "response": [
+      "MFI"
+    ],
+    "count": [],
+    "flag": [],
+    "group": [
+      "sample"
+    ],
+    "technical": [
+      "well"
+    ],
+    "subject": [],
+    "independent": [
+      "run"
+    ],
+    "response_candidates": [
+      "MFI"
+    ],
+    "needs_confirmation": []
+  },
+  "suggestion": {
+    "task": "dose-response",
+    "needs_confirmation": [],
+    "recommended": "dose-response lines, one line per independent experiment, control dose off the log axis",
+    "why": [
+      "'concentration_nM' is an ordered dose with 4 levels in nM",
+      "'MFI' is the response",
+      "'run' identifies independent experiments",
+      "'well' are technical replicates merged per experiment first"
+    ],
+    "roles": {
+      "x": "concentration_nM",
+      "y": "MFI",
+      "group": "sample",
+      "independent": "run",
+      "technical": "well",
+      "dose_unit": "nM",
+      "unit": null,
+      "group_label": "Sample",
+      "run_label": "run",
+      "source_note": "Synthetic data."
+    },
+    "alternatives": [
+      "mean ± SD per dose with points (hides run-to-run consistency)",
+      "small multiples per group"
+    ],
+    "do_not": [
+      "fit a curve or derive EC50/Kd from these data",
+      "plot technical wells as if independent",
+      "place the 0 control on a log axis",
+      "connect the 0 control with a sloped line",
+      "shift points off their true dose"
+    ]
+  },
+  "processing_log": [
+    "48 rows; 1 missing MFI value(s) excluded from plotting",
+    "technical replicates ('well') merged per experiment: mean of valid wells",
+    "single valid well: group=B, run=2, dose=10",
+    "0-dose control values coincide across groups (points overlap in the control slot; kept per group, not merged)",
+    "excluded source row 38: MFI missing (sample=B, run=2, well=2, concentration_nM=10)"
+  ],
+  "exclusions": [
+    {
+      "row": 38,
+      "reason": "MFI missing"
+    }
+  ],
+  "source_note": "Synthetic data.",
+  "synthetic": true,
+  "derived_rows": 24,
+  "outputs": [
+    "D:\\github_local\\draw-nature-figures\\deliverables_r1\\plots\\D1.svg",
+    "D:\\github_local\\draw-nature-figures\\deliverables_r1\\plots\\D1.pdf",
+    "D:\\github_local\\draw-nature-figures\\deliverables_r1\\plots\\D1.png",
+    "D:\\github_local\\draw-nature-figures\\deliverables_r1\\plots\\D1_plot_table.csv"
+  ],
+  "qa_svg": {
+    "returncode": 0,
+    "summary": {
+      "editable_text_objects": 21,
+      "raster_images": 0,
+      "named_objects": 68,
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0
+    },
+    "findings": []
+  },
+  "arguments": {
+    "csv": "D:\\github_local\\draw-nature-figures\\bench\\run_02\\inputs\\binding.csv",
+    "task": "auto",
+    "suggest": false,
+    "out": "D:\\github_local\\draw-nature-figures\\deliverables_r1\\plots",
+    "name": "D1",
+    "width_mm": 90,
+    "lang": "en",
+    "unit": null,
+    "dose_unit": null,
+    "synthetic": true,
+    "source": null,
+    "independent": null,
+    "technical": null,
+    "group": null,
+    "subject": null,
+    "count": null,
+    "flag": null,
+    "x": null,
+    "y": null
+  },
+  "reproduce": "python plot_data.py 'D:\\github_local\\draw-nature-figures\\bench\\run_02\\inputs\\binding.csv' --out 'D:\\github_local\\draw-nature-figures\\deliverables_r1\\plots' --name D1 --synthetic"
+}

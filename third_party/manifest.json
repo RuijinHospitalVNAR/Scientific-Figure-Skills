@@ -4,37 +4,78 @@
   "policy": "AGENTS.md section 3: open-source first, modular reuse; only actually tested modules may be marked included.",
   "entries": [
     {
+      "name": "svgelements",
+      "source": "https://github.com/meerk40t/svgelements",
+      "version_or_commit": "1.9.6 (PyPI wheel)",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2019 meerk40t",
+      "status": "included",
+      "local_path": "skills/draw-nature-figures/scripts/_vendor/svgelements",
+      "files": [
+        {
+          "path": "skills/draw-nature-figures/scripts/_vendor/svgelements/svgelements.py",
+          "sha256": "afc457c2c78966ae02858240f7f3933e2329c86c7dfc740ffd1d52c0c8b0da5f"
+        },
+        {
+          "path": "skills/draw-nature-figures/scripts/_vendor/svgelements/__init__.py",
+          "sha256": "2ebdf05b3617d0b2b571789b66e96b3618f0a4e5e6a8b3b85a950ee88a2f9200"
+        },
+        {
+          "path": "skills/draw-nature-figures/scripts/_vendor/svgelements/LICENSE",
+          "sha256": "060677a62bdcd35b0e3262554ef43fe54f48cc07d42588b290f8470b3e9d3293"
+        }
+      ],
+      "verification": "Exact path/arc bbox vs dense-sampled ground truth; fixed benchmark 5/5+5/5, 21/21 regression, 12 extended checks. S/T smooth commands are expanded before use because of an upstream reflection bug (3.69 unit error measured).",
+      "notes": "Unmodified wheel files; numpy optional (pure-Python fallback verified)."
+    },
+    {
+      "name": "Research Skills validate_fonts.py",
+      "source": "https://github.com/neuromechanist/research-skills",
+      "version_or_commit": "20e020cf9706edaa74c5d97ea3eea5047398d7be (figures plugin v0.14.2)",
+      "license": "BSD-3-Clause",
+      "copyright": "Copyright (c) 2026, Seyed (Yahya) Shirazi",
+      "status": "included",
+      "local_path": "skills/draw-nature-figures/scripts/_vendor/rs_validate_fonts.py",
+      "files": [
+        {
+          "path": "skills/draw-nature-figures/scripts/_vendor/rs_validate_fonts.py",
+          "sha256": "b0be94b662f25f1963be2dfdbac149d6156306c318901481618ddd1b2efecd11"
+        },
+        {
+          "path": "skills/draw-nature-figures/scripts/_vendor/LICENSE-research-skills.txt",
+          "sha256": "52c155c8e749654e7c7a67663eabe12eec8b7ccacb09a9bc60e927e31c3ba7b6"
+        }
+      ],
+      "verification": "Small-font fixture reports 2 texts below 5 pt; runs on hosts without lxml; exposed as typography.journal_minimum_check.",
+      "notes": "Only modification: lxml/stdlib import fallback."
+    },
+    {
+      "name": "Research Skills palette compliance",
+      "source": "https://github.com/neuromechanist/research-skills",
+      "version_or_commit": "20e020cf9706edaa74c5d97ea3eea5047398d7be (figures plugin v0.14.2)",
+      "license": "BSD-3-Clause",
+      "copyright": "Copyright (c) 2026, Seyed (Yahya) Shirazi",
+      "status": "included",
+      "local_path": "skills/draw-nature-figures/scripts/_vendor/rs_palette.py",
+      "files": [
+        {
+          "path": "skills/draw-nature-figures/scripts/_vendor/rs_palette.py",
+          "sha256": "42bfa0067baa11193abd0294b0da7229125777f631715fceb22dc1d5f2e538c4"
+        }
+      ],
+      "verification": "D1 figure palette audit: 0 off-palette colours; --check-palette emits off_palette findings.",
+      "notes": "Five functions extracted from check_svg.py; lxml/theme_lib removed, explicit hex allow-list parameter."
+    },
+    {
       "name": "SciPilot Figure Skill",
       "source": "https://github.com/Haojae/scipilot-figure-skill",
       "version_or_commit": "43098ddb9e6a6d142218540c114f9ed38922fc42",
       "license": "MIT",
       "copyright": "Copyright 2026 Haojae",
-      "status": "reference-only",
-      "local_path": null,
-      "verification": "v2.0: profile_data.py minimal trial on synthetic binding.csv; chart suggestion did not respect independent-run vs technical-well structure",
-      "notes": "No code copied."
-    },
-    {
-      "name": "Research Skills figures plugin",
-      "source": "https://github.com/neuromechanist/research-skills",
-      "version_or_commit": "20e020cf9706edaa74c5d97ea3eea5047398d7be",
-      "license": "BSD-3-Clause",
-      "copyright": "Copyright (c) 2026, Seyed (Yahya) Shirazi",
       "status": "pending-verification",
       "local_path": null,
-      "verification": "v2.0: only plugin metadata read; R1 evaluates check_svg.py, validate_fonts.py and palette functions",
-      "notes": "No code copied in v2.0."
-    },
-    {
-      "name": "Scientific Visualization (K-Dense scientific-agent-skills)",
-      "source": "https://github.com/K-Dense-AI/scientific-agent-skills",
-      "version_or_commit": "e4e38c16181e688f379e7fbe287a9fae882b447d",
-      "license": "MIT",
-      "copyright": "See upstream LICENSE",
-      "status": "reference-only",
-      "local_path": null,
-      "verification": "Rules adopted (never silently connect missing observations, declare zero/negative handling on log axes, distinguish missing/zero/censored); no code copied",
-      "notes": "Standalone 'Scientific-Visualization' repository does not exist (GitHub API 404)."
+      "verification": "v2.0 minimal trial only; R1 re-trial not completed",
+      "notes": "No code copied."
     },
     {
       "name": "figure-compositor",
@@ -44,8 +85,19 @@
       "copyright": "See upstream LICENSE",
       "status": "pending-verification",
       "local_path": null,
-      "verification": "Source acquired, no minimal trial executed yet",
-      "notes": "Not included until a real trial compares its id/clip/url rewrite with compose_svg.py."
+      "verification": "Source acquired; minimal trial not executed",
+      "notes": "Evaluate against compose_svg.py before any inclusion."
+    },
+    {
+      "name": "Scientific Visualization (K-Dense scientific-agent-skills)",
+      "source": "https://github.com/K-Dense-AI/scientific-agent-skills",
+      "version_or_commit": "e4e38c16181e688f379e7fbe287a9fae882b447d",
+      "license": "MIT",
+      "copyright": "See upstream LICENSE",
+      "status": "pending-verification",
+      "local_path": null,
+      "verification": "Data-plotting rules adopted; style assets not trialled against the personal Nature palette",
+      "notes": "No code copied."
     },
     {
       "name": "Scientific SVG Redraw",
@@ -55,8 +107,8 @@
       "copyright": null,
       "status": "not-included",
       "local_path": null,
-      "verification": "No LICENSE file in the repository; GitHub license metadata is null",
-      "notes": "No code may be copied. Only the documented Illustrator risk-list semantics are referenced."
+      "verification": "No LICENSE file; GitHub license metadata null",
+      "notes": "No code may be copied; only documented Illustrator risk-list semantics referenced."
     }
   ]
 }

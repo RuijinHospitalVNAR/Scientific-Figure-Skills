@@ -72,7 +72,17 @@ class Figure:
         if not transparent:
             self.rect(0, 0, width, height, fill="#FFFFFF")
 
+    def _unique_id(self, base):
+        name, index = base, 2
+        while name in self._ids:
+            name = f"{base}-{index}"
+            index += 1
+        self._ids.add(name)
+        return name
+
     def _el(self, tag, **values):
+        if values.get("id"):
+            self._ids.add(str(values["id"]))
         self.elements.append(f"<{tag} {attrs(**values)}/>")
 
     @contextmanager
@@ -115,13 +125,15 @@ class Figure:
                  stroke=color(stroke), stroke_width=sw, **kw)
 
     def arrow(self, x1, y1, x2, y2, stroke="muted", sw=2.5, head=9, dashed=False, target=None, name=None):
-        """Straight connector with a triangular head. Pass target=<object id> (and optionally
-        name=<group id>) so qa_svg can verify that the tip touches the target edge."""
+        """Straight connector with a triangular head. Every arrow group carries data-tip and
+        data-qa-arrow="1" so qa_svg can inspect it; pass target=<object id> (and optionally
+        name=<group id>) to enable the target-edge gap check."""
         tip = (round(x2, 3), round(y2, 3))
-        if target or name:
-            with self.group(name or f"arrow-{len(self._ids)}", **{"data-target": target, "data-tip": f"{tip[0]},{tip[1]}"}):
-                self._arrow_geometry(x1, y1, x2, y2, stroke, sw, head, dashed)
-        else:
+        gid = name or f"arrow-{len(self._ids)}"
+        extra = {"data-tip": f"{tip[0]},{tip[1]}", "data-qa-arrow": "1"}
+        if target:
+            extra["data-target"] = target
+        with self.group(gid, **extra):
             self._arrow_geometry(x1, y1, x2, y2, stroke, sw, head, dashed)
 
     def _arrow_geometry(self, x1, y1, x2, y2, stroke, sw, head, dashed):
@@ -136,17 +148,50 @@ class Figure:
         self._el("polygon", points=" ".join(f"{x:.3f},{y:.3f}" for x,y in points),
                  fill=color(stroke))
 
+    @staticmethod
+    def _wrap_lines(text, max_units, size):
+        words = str(text).split()
+        if not words:
+            return []
+        def width(s):
+            return sum(size * (0.92 if ord(c) > 0x2E80 else (0.30 if c in " il.,:;|'!" else 0.55)) for c in s)
+        lines, cur = [], ""
+        for w in words:
+            cand = (cur + " " + w).strip()
+            if cur and width(cand) > max_units:
+                lines.append(cur)
+                cur = w
+            else:
+                cur = cand
+        if cur:
+            lines.append(cur)
+        return lines
+
     def card(self, x, y, width, height, number, title, subtitle="", color="blue"):
-        with self.group(f"panel-{number}"):
-            self.rect(x, y, width, height, "#FFFFFF", "line", 15, 1.6)
+        """Draw a card with an independently identifiable frame rect (`panel-N-frame`).
+        Title and subtitle wrap to fit the frame and carry data-container pointing to it;
+        card height expands if needed so wrapped text never spills outside the frame."""
+        if width <= 0 or height <= 0:
+            raise ValueError("Card width and height must be positive")
+        gid = f"panel-{number}"
+        frame_id = self._unique_id(f"panel-{number}-frame")
+        title_lines = self._wrap_lines(title, max(20, width - 85), 28) or [str(title)]
+        subtitle_lines = self._wrap_lines(subtitle, max(20, width - 44), 23) if subtitle else []
+        sub_start = y + 90 + max(0, len(title_lines) - 1) * 33
+        divider_y = (sub_start + (len(subtitle_lines) - 1) * 28 + 20) if subtitle_lines else (y + 96 + max(0, len(title_lines) - 1) * 33)
+        actual_h = max(height, divider_y - y + 18)
+        with self.group(gid):
+            self.rect(x, y, width, actual_h, "#FFFFFF", "line", 15, 1.6, id=frame_id, **{"data-panel-frame": "1"})
             self.line(x+18, y, x+width-18, y, color, 4)
             self.circle(x+30, y+42, 18, color)
             self.text(x+30, y+50, number, size=24, weight=700,
-                      fill="#FFFFFF", anchor="middle")
-            self.text(x+61, y+51, title, size=28, weight=700)
-            if subtitle:
-                self.text(x+22, y+90, subtitle, size=23, fill="muted")
-            self.line(x+20, y+110, x+width-20, y+110)
+                      fill="#FFFFFF", anchor="middle", data_container=frame_id)
+            for i, line in enumerate(title_lines):
+                self.text(x+61, y+51 + i*33, line, size=28, weight=700, data_container=frame_id)
+            for i, line in enumerate(subtitle_lines):
+                self.text(x+22, sub_start + i*28, line, size=23, fill="muted", data_container=frame_id)
+            self.line(x+20, divider_y, x+width-20, divider_y)
+        return actual_h
 
     def energy_landscape(self, x, y, width=350, height=220):
         """Draw an illustrative full multi-basin surface, not a measured landscape."""
