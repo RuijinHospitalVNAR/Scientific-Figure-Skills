@@ -47,6 +47,10 @@ jobs:
           python -B tests/blind/score.py blind_run skills/draw-nature-figures/scripts/qa_svg.py
       - name: R2 edge-case checks (data semantics, compose protection, gate fault injection)
         run: python -B tests/regression/figure_r1_checks.py skills/draw-nature-figures --out audit_r1_edges --gate
+      - name: R3 data-semantics checks (leading zeros, composite groups, hit flags, count choice)
+        run: python -B tests/regression/figure_r2_checks.py skills/draw-nature-figures --out audit_r2_data
+      - name: R4 data-semantics checks (identifier text, multi-group keys, flag semantics, marker alignment)
+        run: python -B tests/regression/figure_r3_checks.py skills/draw-nature-figures --out audit_r3_data
       - name: Full example reproduction
         run: python -B examples/r1/run_all.py --out audit_r1_examples
       - name: Repository worktree stays clean after reproduction

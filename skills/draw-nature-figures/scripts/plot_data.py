@@ -76,16 +76,36 @@ def hint_match(column, hints):
 
 
 def flag_candidate(column):
-    """R3-02: only semantically explicit hit-flag names qualify.
+    """R3-02/R4-03: only explicit screening-result names qualify.
 
-    QC columns (qc_*, *_qc) and generic *_flag suffixes are excluded — 'qc_flag' carried
-    plate quality, not a screening result, and selecting it by suffix marked wrong clones."""
+    QC columns (qc_*, *_qc), positive-control markers, screen round numbers and generic
+    screen_/positive_ prefixes are NOT screening results: 'positive_control' marks a control
+    well, 'screen_round' is a step index, 'percent_positive' is a measurement."""
     key = norm(column)
     if key.startswith("qc") or key.endswith("_qc") or "qc_" in key:
         return False
-    if key in ("flag", "screen_hit", "hit", "is_hit", "hit_flag", "positive", "positive_hit"):
+    if key in ("flag", "screen_hit", "hit", "is_hit", "hit_flag", "positive_hit"):
         return True
-    return key.startswith(("flag_", "hit_", "screen_", "positive_"))
+    return key.startswith(("flag_", "hit_", "screen_hit_"))
+
+
+# R4-01: names that confirm a column is quantitative (converted to numbers) vs identifier
+# text that must be preserved verbatim (clone "00" is not the clone "0").
+QUANT_HINTS = ["dose", "concentration", "conc", "dilution", "reads", "count", "counts", "abundance",
+               "mfi", "signal", "response", "value", "absorbance", "viability", "luminescence",
+               "ratio", "percent_positive", "otu", "intensity", "od", "area"]
+ID_NAME_HINTS = ["clone", "sample", "subject", "donor", "patient", "animal", "mouse", "well",
+                 "id", "variant", "construct", "antibody", "strain", "genotype", "name", "code",
+                 "condition", "plate", "pair", "replicate_id"]
+_LEADING_ZERO_RE = re.compile(r"[+-]?0\d+$")  # "00", "01", "007" — but not "0" or "0.5"
+
+
+def _looks_numeric_text(value):
+    try:
+        float(str(value).strip())
+        return True
+    except (TypeError, ValueError):
+        return False
 
 
 # --------------------------------------------------------------------- profile
@@ -186,12 +206,26 @@ def resolve_design(prof, roles, args):
             design[role].append(col)
 
     used = set(claimed)
-    # R3-02: several hit-flag candidates (e.g. qc_flag AND screen_hit) carry conflicting
+    # R4: conflicts that MUST stop the run live in design["blocking"] (structured, no
+    # string-prefix matching in main); advisory notes stay in needs_confirmation.
+    design["blocking"] = []
+    for message in [m for m in needs_confirmation if m.startswith("role '") or m.startswith("column '")]:
+        needs_confirmation.remove(message)
+        design["blocking"].append(message)
+    # R3-02/R4-03: several hit-flag candidates (e.g. screen_hit AND hit) carry conflicting
     # semantics; without an explicit --flag the figure refuses to choose by column order.
     if len(design["flag"]) > 1 and "flag" not in explicit:
-        needs_confirmation.append(
-            f"multiple hit-flag candidates {design['flag']}; specify --flag <column> (e.g. the screening result, not QC state)")
+        design["blocking"].append(
+            f"multiple hit-flag candidates {design['flag']} with possibly different conclusions; "
+            "specify --flag <column> (the screening result, not a control marker or round number)")
         design["flag"] = []
+    # R4-04: two count columns (e.g. reads_pre / reads_post) describe different analysis
+    # stages; picking one silently changes the ranking.
+    if len(design["count"]) > 1 and "count" not in explicit:
+        design["blocking"].append(
+            f"multiple count column candidates {design['count']}; specify --count <column> "
+            "(which assay stage the ranked counts come from)")
+        design["count"] = []
     free = [c for c in numeric if c not in used and c not in ambiguous
             and not (norm(c) in PRE_WORDS or norm(c) in POST_WORDS)]
     design["response_candidates"] = free
@@ -209,7 +243,7 @@ def resolve_design(prof, roles, args):
     u_pre = [cols[c]["unit"] for c in pre[:1]]
     u_post = [cols[c]["unit"] for c in post[:1]]
     if u_pre and u_post and u_pre[0] and u_post[0] and u_pre[0] != u_post[0] and not getattr(args, "unit", None):
-        needs_confirmation.append(f"pre/post units differ ({u_pre[0]} vs {u_post[0]}); confirm with --unit")
+        design["blocking"].append(f"pre/post units differ ({u_pre[0]} vs {u_post[0]}); confirm with --unit")
     design["needs_confirmation"] = needs_confirmation
     return design
 
@@ -245,17 +279,19 @@ def suggest(task, prof, design, args):
             return out
         indep = design.get("independent") or []
         tech = (design.get("technical") or [None])[0]
-        group = (design.get("group") or [None])[0]
+        group_cols = design.get("group") or []
         unit = getattr(args, "unit", None) or cols[dose]["unit"]
         indep_names = ", ".join(indep) if indep else None
+        group_names = ", ".join(group_cols) if group_cols else None
         out.update(recommended="dose-response lines, one line per independent experiment, control dose off the log axis",
                    why=[f"'{dose}' is an ordered dose with {cols[dose]['n_unique']} levels" + (f" in {cols[dose]['unit'] or getattr(args, 'dose_unit', None)}" if (cols[dose]["unit"] or getattr(args, "dose_unit", None)) else ""),
                         f"'{resp}' is the response" if resp else "no unique response column",
                         f"'{indep_names}' identify independent experiments" if indep_names else "no independent-experiment column found; each row is one observation",
+                        f"'{group_names}' separate the curves" if group_names else "no group column found; all rows form one series",
                         f"'{tech}' are technical replicates merged per experiment first" if tech else "no technical-replicate column found"],
-                   roles={"x": dose, "y": resp, "group": group, "independent": indep, "technical": tech,
+                   roles={"x": dose, "y": resp, "group": group_cols, "independent": indep, "technical": tech,
                           "dose_unit": getattr(args, "dose_unit", None) or cols[dose]["unit"], "unit": getattr(args, "unit", None),
-                          "group_label": (group or "Sample").replace("_", " ").capitalize(),
+                          "group_label": ("group" if len(group_cols) > 1 else (group_cols[0] if group_cols else "Sample")).replace("_", " ").capitalize(),
                           "run_label": ("experiment" if len(indep) > 1 else (indep[0] if indep else "run")).replace("_", " ")},
                    alternatives=["mean ± SD per dose with points (hides run-to-run consistency)", "small multiples per group"],
                    do_not=["fit a curve or derive EC50/Kd from these data", "plot technical wells as if independent",
@@ -337,8 +373,11 @@ def pre_flight_blockers(task, df, roles, design):
     indep_cols = roles.get("independent") or []
     if isinstance(indep_cols, str):
         indep_cols = [indep_cols]
+    group_cols = roles.get("group") or []
+    if isinstance(group_cols, str):
+        group_cols = [group_cols]
     if task == "dose-response":
-        keys = [c for c in (roles.get("group"), *indep_cols, roles.get("x")) if c]
+        keys = [c for c in (*group_cols, *indep_cols, roles.get("x")) if c]
         # R2-02: multiple rows for the same experiment and dose with no technical-replicate
         # column is an undefined merge (the review measured a silent first-row keep).
         if keys and not roles.get("technical"):
@@ -409,14 +448,17 @@ def prepare(task, df, roles):
         indep_cols = roles.get("independent") or []
         if isinstance(indep_cols, str):
             indep_cols = [indep_cols]
-        tech, group = roles.get("technical"), roles.get("group")
+        group_cols = roles.get("group") or []
+        if isinstance(group_cols, str):
+            group_cols = [group_cols]
+        tech = roles.get("technical")
         log_.append(f"{len(df)} rows; {int(df[y].isna().sum())} missing {y} value(s) excluded from plotting")
         excluded = [{"row": int(i), "reason": f"{y} missing"} for i in df.index[df[y].isna()]]
         valid = df[df[y].notna()]
-        # R3-04: every key column (group, independent columns, dose) must be present per row.
-        # Rows with an empty key are explicit exclusions with source row numbers — never
-        # silently dropped by the group-by, and a missing dose is never coerced to 0.
-        for key_col in [c for c in ([group] if group else []) + indep_cols + [x] if c]:
+        # R3-04: every key column (group columns, independent columns, dose) must be present
+        # per row. Rows with an empty key are explicit exclusions with source row numbers —
+        # never silently dropped by the group-by, and a missing dose is never coerced to 0.
+        for key_col in [c for c in (*group_cols, *indep_cols, x) if c]:
             null_mask = valid[key_col].isna()
             for i in valid.index[null_mask]:
                 excluded.append({"row": int(i), "reason": f"{key_col} missing (key is empty); row cannot be assigned to a series or dose"})
@@ -431,7 +473,15 @@ def prepare(task, df, roles):
             log_.append(f"composite experiment identity from {indep_cols}: each combination is kept as its own series")
         else:
             run_col = indep_cols[0] if indep_cols else None
-        keys = [c for c in ([group] if group else []) + ([run_col] if run_col else []) + [x] if c]
+        # R4-02: several explicit group columns (e.g. clone AND condition) all become part
+        # of the series identity — dropping one would merge treatment with control.
+        if len(group_cols) > 1:
+            valid["__group"] = valid[group_cols].astype(str).agg(" · ".join, axis=1)
+            gcol = "__group"
+            log_.append(f"composite group identity from {group_cols}: every combination is its own curve")
+        else:
+            gcol = group_cols[0] if group_cols else None
+        keys = [c for c in ([gcol] if gcol else []) + ([run_col] if run_col else []) + [x] if c]
         if tech:
             agg = valid.groupby(keys, sort=False)[y].agg(["mean", "count"]).reset_index().rename(columns={"mean": "value", "count": "n_wells"})
             log_.append(f"technical replicates ('{tech}') merged per experiment: mean of valid wells")
@@ -444,8 +494,8 @@ def prepare(task, df, roles):
         rename = {x: "dose"}
         if run_col:
             rename[run_col] = "run"
-        if group:
-            rename[group] = "group"
+        if gcol:
+            rename[gcol] = "group"
         agg = agg.rename(columns=rename)
         keys_r = [rename.get(k, k) for k in keys]
         agg["source_rows"] = [rows_map.get(tuple(r), []) for r in agg[keys_r].itertuples(index=False, name=None)]
@@ -469,7 +519,7 @@ def prepare(task, df, roles):
         for _, r in out[out["n_wells"] == 1].iterrows():
             log_.append("single valid well: " + ", ".join(f"{c}={r[c]}" for c in series_cols + ["dose"]))
         zero = out[out["dose"] == 0]
-        if group and len(zero):
+        if gcol and len(zero):
             sets = zero.groupby("group")["value"].apply(lambda s: tuple(sorted(round(float(v), 6) for v in s)))
             if len(set(sets)) == 1 and len(sets) > 1:
                 log_.append("0-dose control values coincide across groups (points overlap in the control slot; kept per group, not merged)")
@@ -675,7 +725,12 @@ def plot_dose_response(derived, roles, width_mm, lang):
                         marker=marker, ms=3.6, lw=0, ls="none", alpha=alpha, markeredgecolor="white", markeredgewidth=0.5, zorder=3)
             for _, row in part.iterrows():
                 if row["n_wells"] == 1 and not pd_isna(row["value"]):
-                    singles.append((pos[float(row["dose"])], row["value"], marker))
+                    d = float(row["dose"])
+                    # R4-05: the ring must share the FINAL plotted position — the zero-slot
+                    # points are group-offset, and a ring at the raw slot centre drifted
+                    # ~3.95 mm away from its point (measured by the R4 review).
+                    x_final = pos[d] + (group_jitter[g] if (d == 0 and len(groups) > 1) else 0.0)
+                    singles.append((x_final, row["value"], marker))
         handles.append(plt.Line2D([], [], color=PALETTE[color], marker=marker, ms=4, lw=1.2, label=str(g) if g is not None else pretty_label(roles["y"])))
     for x, y, marker in singles:
         ax.plot([x], [y], marker=marker, ms=7.5, mfc="none", mec=PALETTE["orange"], mew=1.0, ls="none", zorder=4)
@@ -841,8 +896,7 @@ def main():
         print(json.dumps({"profile": prof, "design": design, "suggestion": suggestion, "source_note": source_note,
                           "arguments": vars(args) | {"csv": str(args.csv), "out": str(args.out) if args.out else None}}, ensure_ascii=True, indent=2, default=str))
         return 0
-    blocking = [m for m in design.get("needs_confirmation", []) if m.startswith("role '") and "missing column" in m or m.startswith("column '")]
-    unit_conflict = [m for m in design.get("needs_confirmation", []) if m.startswith("pre/post units differ")]
+    blocking = list(design.get("blocking", []))
     # R2-02/04/07 + R3-03/05: data-driven blockers evaluated before any aggregation or drawing.
     pre_flight = pre_flight_blockers(task, df, roles, design)
     # R3-06: every figure type validates ALL of its required fields up front and names them.
@@ -851,8 +905,8 @@ def main():
                    "post": "post measurement", "subject": "subject id (--subject)",
                    "count": "count column (--count)", "label": "label column (--group)"}
     missing_fields = [f for f in required.get(task, ()) if not roles.get(f)]
-    if task == "generic" or missing_fields or blocking or unit_conflict or pre_flight:
-        all_blocking = list(blocking) + list(unit_conflict) + list(pre_flight)
+    if task == "generic" or missing_fields or blocking or pre_flight:
+        all_blocking = list(blocking) + list(pre_flight)
         if missing_fields:
             all_blocking.append(f"missing required field(s) for {task}: {', '.join(missing_fields)}; "
                                 f"specify them explicitly ({', '.join(field_hints[f] for f in missing_fields)})")
@@ -922,8 +976,25 @@ def main():
 
 
 def load(path):
+    """R4-01: read every cell as its original text first, then convert ONLY columns that
+    are confirmed quantitative. Identifier text survives verbatim — clone "00" is not the
+    clone "0", and reading with default type inference silently merged them."""
     import pandas as pd
-    return pd.read_csv(path)
+    raw = pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[""])
+    df = raw.copy()
+    for col in df.columns:
+        key = norm(col)
+        if hint_match(col, QUANT_HINTS) or unit_of(col) is not None or key in PRE_WORDS or key in POST_WORDS:
+            df[col] = pd.to_numeric(df[col], errors="coerce")
+            continue
+        if hint_match(col, ID_NAME_HINTS) or key.endswith(("_id", "_name", "_code")) or key in ("id", "name", "code"):
+            continue  # identifier text, kept exactly as written
+        # Unnamed column: convert only when every value parses as a number AND no value
+        # carries a leading-zero pattern (any "00"/"01" sibling marks an identifier column).
+        values = [v for v in raw[col].dropna().tolist()]
+        if values and all(_looks_numeric_text(v) for v in values) and not any(_LEADING_ZERO_RE.fullmatch(v.strip()) for v in values):
+            df[col] = pd.to_numeric(df[col], errors="coerce")
+    return df
 
 
 if __name__ == "__main__":

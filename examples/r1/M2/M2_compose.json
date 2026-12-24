@@ -4,13 +4,13 @@
     "D:\\github_local\\Scientific-Figure-Skills\\examples\\r1\\plots\\D1.svg"
   ],
   "input_sha256": {
-    "D:\\github_local\\Scientific-Figure-Skills\\examples\\r1\\M2_panel_a.svg": "32276a68d39104e82f6179d4aa9950397207c326f92078a423df16c8ae0c0340",
-    "D:\\github_local\\Scientific-Figure-Skills\\examples\\r1\\plots\\D1.svg": "d3c76c9251be10777b61fc540ead0fb85981f81a44de3d002fea5099842e0dc7"
+    "D:\\github_local\\Scientific-Figure-Skills\\examples\\r1\\M2_panel_a.svg": "82bfef248bba8cd0e60e8675b41a949811a69d44c97d0a2567527def81fa8fcc",
+    "D:\\github_local\\Scientific-Figure-Skills\\examples\\r1\\plots\\D1.svg": "28c3d7c7b46eee253bfb63d361c583eb2788351ee19dc57cdcfbd5e65082d593"
   },
   "inputs_unmodified": true,
   "layout": {
     "width_mm": 180.0,
-    "height_mm": 87.362,
+    "height_mm": 82.612,
     "panels": [
       {
         "label": "a",
@@ -30,8 +30,8 @@
         "x_mm": 79.191,
         "y_mm": 9.47,
         "width_mm": 98.809,
-        "height_mm": 75.892,
-        "aspect": 1.302,
+        "height_mm": 71.142,
+        "aspect": 1.3889,
         "ids_rewritten": 68,
         "title_lines": 1,
         "title_text": "Flow binding signal by concentration (synthetic)"
@@ -56,12 +56,12 @@
     "unresolved_semantic_refs": [],
     "semantic_refs_checked": 0,
     "named_objects": 75,
-    "text_objects": 34,
+    "text_objects": 32,
     "raster_images": 0,
     "pdf": {
       "page_mm": [
         180.0,
-        87.36
+        82.61
       ],
       "texts_found": {
         "a": true,
@@ -75,18 +75,18 @@
       },
       "fonts": [
         "MJVEQT+Arial-BoldMT",
-        "WYGGOM+ArialMT"
+        "PHBROY+ArialMT"
       ],
       "raster_images": 0
     },
     "png": {
       "width_px": 2400,
-      "height_px": 1165,
+      "height_px": 1101,
       "color_hits": {
-        "blue": 2257,
-        "purple": 1133,
-        "orange": 173,
-        "teal": 853
+        "blue": 2268,
+        "purple": 1146,
+        "orange": 196,
+        "teal": 820
       }
     },
     "export_note": null
