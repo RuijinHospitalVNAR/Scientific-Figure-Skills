@@ -43,8 +43,8 @@
 <line x1="612" y1="422" x2="988" y2="422" stroke="#D8DFE7" stroke-width="1.5" stroke-linecap="round"/>
 </g>
 <g id="energy-optional">
-<rect x="650" y="444" width="300" height="54" fill="#FFFFFF" stroke="#C99455" rx="12" stroke-width="1.8"/>
-<text x="800.0" y="478" font-size="22" font-weight="600" fill="#C99455" text-anchor="middle">Energy refinement (optional)</text>
+<rect x="610" y="444" width="380" height="54" fill="#FFFFFF" stroke="#C99455" rx="12" stroke-width="1.8"/>
+<text x="800.0" y="478" font-size="19" font-weight="600" fill="#C99455" text-anchor="middle">Energy refinement (optional)</text>
 </g>
 <g id="schematic-energy-landscape">
 <g id="schematic-energy-landscape-2">

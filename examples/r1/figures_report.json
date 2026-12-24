@@ -1,0 +1,93 @@
+{
+  "qa": {
+    "S1": {
+      "rc": 0,
+      "errors": 0,
+      "warnings": [],
+      "min_pt": 13.5,
+      "journal_issues": 0
+    },
+    "S2": {
+      "rc": 0,
+      "errors": 0,
+      "warnings": [],
+      "min_pt": 12.75,
+      "journal_issues": 0
+    },
+    "M2a": {
+      "rc": 0,
+      "errors": 0,
+      "warnings": [],
+      "min_pt": 14.25,
+      "journal_issues": 0
+    },
+    "D1": {
+      "rc": 0,
+      "errors": 0,
+      "warnings": [],
+      "min_pt": 7.0,
+      "journal_issues": 0
+    },
+    "M2": {
+      "rc": 0,
+      "errors": 0,
+      "warnings": [],
+      "min_pt": 6.16,
+      "journal_issues": 0
+    }
+  },
+  "d1": {
+    "returncode": 0,
+    "summary": {
+      "editable_text_objects": 21,
+      "raster_images": 0,
+      "named_objects": 68,
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0
+    },
+    "findings": []
+  },
+  "m2_verify": {
+    "svg": "D:\\github_local\\Scientific-Figure-Skills\\examples\\r1\\M2\\M2.svg",
+    "duplicate_ids": [],
+    "unresolved_refs": [],
+    "unresolved_semantic_refs": [],
+    "semantic_refs_checked": 0,
+    "named_objects": 75,
+    "text_objects": 34,
+    "raster_images": 0,
+    "pdf": {
+      "page_mm": [
+        180.0,
+        87.36
+      ],
+      "texts_found": {
+        "a": true,
+        "b": true,
+        "Schematic hypothesis.": true,
+        "Extracellular": true,
+        "Intracellular": true,
+        "0": true,
+        "1": true,
+        "10": true
+      },
+      "fonts": [
+        "MJVEQT+Arial-BoldMT",
+        "WYGGOM+ArialMT"
+      ],
+      "raster_images": 0
+    },
+    "png": {
+      "width_px": 2400,
+      "height_px": 1165,
+      "color_hits": {
+        "blue": 2257,
+        "purple": 1133,
+        "orange": 173,
+        "teal": 853
+      }
+    },
+    "export_note": null
+  }
+}

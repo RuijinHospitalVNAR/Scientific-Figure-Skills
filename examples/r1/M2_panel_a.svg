@@ -271,9 +271,7 @@
 <text x="355.53" y="151.68" font-size="27" font-weight="600" fill="#527FA2" text-anchor="start">Candidate binder</text>
 <text x="358.81" y="170.88" font-size="19" font-weight="500" fill="#657487" text-anchor="start">Ig-like fold (cartoon)</text>
 </g>
-<text x="355.53" y="192.0" font-size="19" font-weight="500" fill="#657487" text-anchor="start">Dashed lines:</text>
-<text x="355.53" y="208.64" font-size="19" font-weight="500" fill="#657487" text-anchor="start">hypothetical binding</text>
 <text x="25.6" y="419.84" font-size="19" font-weight="500" fill="#657487" text-anchor="start">Schematic hypothesis; dashed lines show</text>
-<text x="25.6" y="436.48" font-size="19" font-weight="500" fill="#657487" text-anchor="start">hypothetical binding, not measured contacts.</text>
+<text x="25.6" y="441.6" font-size="19" font-weight="500" fill="#657487" text-anchor="start">hypothetical binding, not measured contacts.</text>
 </g>
 </svg>

@@ -19,3 +19,5 @@ linux_sim/
 *_run/
 qa_ext_*/
 repro_run*/
+audit_r1_*/
+first_run_*/

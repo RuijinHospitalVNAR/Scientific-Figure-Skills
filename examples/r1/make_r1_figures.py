@@ -1,8 +1,9 @@
 """Regenerate every R1 deliverable figure from scratch. Relative paths only.
 
-Usage: python make_r1_figures.py [OUT_DIR]   (defaults to this file's directory)
+Usage: python make_r1_figures.py [OUT_DIR] [--inputs INPUT_DIR]   (defaults to this file's directory)
 Outputs: S1_schematic.*, M2_panel_a.*, S2_pipeline.*, plots/D1.* , M2/M2.*
 QA (qa_svg.py) must report zero errors for each; the script exits 1 otherwise."""
+import argparse
 import json
 import subprocess
 import sys
@@ -14,7 +15,12 @@ SKILL = ROOT / "skills" / "draw-nature-figures"
 sys.path.insert(0, str(SKILL / "scripts"))
 from nature_svg import Figure  # noqa: E402
 
-OUT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else HERE
+ap = argparse.ArgumentParser()
+ap.add_argument("out", nargs="?", default=None, help="output directory (default: this file's directory)")
+ap.add_argument("--inputs", type=Path, default=None, help="directory containing binding.csv (default: OUT/inputs, falling back to HERE/inputs)")
+args = ap.parse_args()
+OUT = Path(args.out).resolve() if args.out else HERE
+INP = Path(args.inputs).resolve() if args.inputs else (OUT / "inputs" if (OUT / "inputs" / "binding.csv").is_file() else HERE / "inputs")
 PLOTS = OUT / "plots"
 PLOTS.mkdir(parents=True, exist_ok=True)
 results = {}
@@ -52,8 +58,9 @@ def schematic(mode):
 
     fig = Figure(W, H, "Hypothetical GPCR - single-domain binder complex")
     if mode == "full":
+        # R2-10/§4: one title and ONE caption; the former subtitle and the inline
+        # dashed-line note repeated the footer and were removed.
         fig.text(40, 62, "Hypothetical GPCR - single-domain binder complex", size=FS["title"], weight=700)
-        fig.text(40, 100, "Schematic hypothesis; nothing here is measured.", size=FS["sub"], fill="muted")
     else:
         fig.text(X(40), X(100), "Schematic hypothesis.", size=20, fill="muted")
 
@@ -103,15 +110,15 @@ def schematic(mode):
         fig.text(X(lx + 18 * G + 8), X(ly + 7), "Candidate binder", size=FS["label"], weight=600, fill="blue")
         fig.text(X(lx + 26 * G + 8), X(ly + 7 + 30), "Ig-like fold (cartoon)", size=FS["small"], fill="muted")
 
-    nx = bx + bw + (56 if mode == "full" else 44) + 18 * G + 8
-    fig.text(X(nx), X(300), "Dashed lines:", size=FS["small"], fill="muted")
-    fig.text(X(nx), X(300 + 26), "hypothetical binding", size=FS["small"], fill="muted")
+    # R2-10: the previous inline "Dashed lines: / hypothetical binding" note repeated the
+    # caption and its two 26-unit-spaced lines overlapped by 0.624 mm under FontTools
+    # (DejaVu) metrics. The single caption below uses 34-unit spacing, clear of both engines.
     if mode == "full":
         fig.text(40, X(706), "Schematic hypothesis; dashed lines show hypothetical binding, not measured contacts.",
                  size=FS["foot"], fill="muted")
     else:
         fig.text(X(40), X(656), "Schematic hypothesis; dashed lines show", size=FS["foot"], fill="muted")
-        fig.text(X(40), X(682), "hypothetical binding, not measured contacts.", size=FS["foot"], fill="muted")
+        fig.text(X(40), X(690), "hypothetical binding, not measured contacts.", size=FS["foot"], fill="muted")
     svg = fig.save(OUT / f"{name}.svg")
     return OUT / f"{name}.svg"
 
@@ -137,8 +144,9 @@ with fig.group("assess-summary"):
     fig.text(X2 + 22, Y + 236, "Confidence score is not affinity", size=20, fill="muted")
     fig.line(X2 + 22, Y + 252, X2 + W - 22, Y + 252, "line", 1.5)
 with fig.group("energy-optional"):
-    fig.rect(X2 + 60, Y + 274, W - 120, 54, "#FFFFFF", "orange", 12, 1.8)
-    fig.text(X2 + W / 2, Y + 308, "Energy refinement (optional)", size=22, weight=600, fill="orange", anchor="middle")
+    # Chip is wide enough for its label under DejaVu metrics too (R2 review: S2 warning).
+    fig.rect(X2 + 20, Y + 274, W - 40, 54, "#FFFFFF", "orange", 12, 1.8)
+    fig.text(X2 + W / 2, Y + 308, "Energy refinement (optional)", size=19, weight=600, fill="orange", anchor="middle")
 with fig.group("schematic-energy-landscape"):
     fig.energy_landscape(X2 + 50, Y + 342, width=320, height=180)
     fig.text(X2 + W / 2, Y + 546, "Illustrative landscape, not computed", size=17, fill="muted", anchor="middle")
@@ -158,7 +166,7 @@ fig.arrow(X1 + W / 2, 820, X1 + W / 2, Y + H, dashed=True, target="panel-1", nam
 fig.text(800, 858, "Experimental feedback returns to the generation step", size=22, fill="muted", anchor="middle")
 s2 = fig.save(OUT / "S2_pipeline.svg")
 
-r = run([SKILL / "scripts" / "plot_data.py", HERE / "inputs" / "binding.csv", "--out", PLOTS, "--name", "D1", "--synthetic"])
+r = run([SKILL / "scripts" / "plot_data.py", INP / "binding.csv", "--out", PLOTS, "--name", "D1", "--synthetic"])
 if r.returncode != 0:
     raise SystemExit(f"D1 plotting failed (rc={r.returncode}): {r.stderr[-400:]}")
 d1_qa = json.loads((PLOTS / "D1_summary.json").read_text(encoding="utf-8"))["qa_svg"]
@@ -166,6 +174,9 @@ r = run([SKILL / "scripts" / "compose_svg.py", "--panels", m2a, PLOTS / "D1.svg"
          "--labels", "a", "b",
          "--titles", "Hypothetical binder-GPCR complex (schematic)", "Flow binding signal by concentration (synthetic)",
          "--relative-widths", "1", "1.35", "--width-mm", "180", "--out", OUT / "M2", "--name", "M2"])
+if r.returncode != 0:
+    # R2-06: a failed compose step must fail the whole pipeline, not pass silently.
+    raise SystemExit(f"M2 composition failed (rc={r.returncode}): {r.stderr[-400:]}")
 m2_report = json.loads(r.stdout) if r.stdout.strip() else {}
 
 for label, path in [("S1", s1), ("S2", s2), ("M2a", m2a), ("D1", PLOTS / "D1.svg"), ("M2", OUT / "M2" / "M2.svg")]:
