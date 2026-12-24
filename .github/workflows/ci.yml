@@ -50,4 +50,12 @@ jobs:
       - name: Full example reproduction
         run: python -B examples/r1/run_all.py --out audit_r1_examples
       - name: Repository worktree stays clean after reproduction
-        run: git status --porcelain
+        shell: bash
+        run: |
+          status="$(git status --porcelain)"
+          if [ -n "$status" ]; then
+            echo "::error::reproduction modified repository files::"
+            echo "$status"
+            exit 1
+          fi
+          echo "worktree clean"

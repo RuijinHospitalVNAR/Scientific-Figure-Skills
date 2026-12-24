@@ -1,0 +1,1201 @@
+{
+  "review_date": "2026-12-24",
+  "repository": "https://github.com/RuijinHospitalVNAR/Scientific-Figure-Skills",
+  "revision": "11af42d65b8ad2bc194d4fd6abfa4e5df4b871ca",
+  "github_runs": {
+    "51497401750": {
+      "link": "https://github.com/RuijinHospitalVNAR/Scientific-Figure-Skills/actions/runs/51497401750",
+      "ubuntu": "success",
+      "windows": "success"
+    },
+    "51498866605": {
+      "link": "https://github.com/RuijinHospitalVNAR/Scientific-Figure-Skills/actions/runs/51498866605",
+      "ubuntu": "success",
+      "windows": "success"
+    }
+  },
+  "local_environment": {
+    "os": "Linux",
+    "python": "3.12.16",
+    "matplotlib": "3.10.8",
+    "pandas": "2.2.3",
+    "fonttools": "4.61.1",
+    "inkscape": "1.4"
+  },
+  "checks_script_sha256": "d567ab0c17521633025fb6bb6fb5980b2d7663ff0514f6975139707b55d0c9cd",
+  "original_checks_sha256": "c717cc71c51a994211d8e683f618ba1b666f5c96a9f20dcc9d136b5b390a5a46",
+  "reference_test_results": {
+    "old": [
+      "technical_mean",
+      "paired_missing",
+      "rank_ties",
+      "edit_lock",
+      "approximate",
+      "matrix",
+      "nested_clip",
+      "arc_bounds",
+      "nonzero_viewbox",
+      "tspan_xy",
+      "circle",
+      "scale_preserved",
+      "input_protected",
+      "custom_refs",
+      "clip_ref",
+      "response_column",
+      "low_doses",
+      "missing_gap",
+      "hit_flag",
+      "provenance",
+      "qa_exit"
+    ],
+    "qa": [
+      "blind_variants_fonttools",
+      "blind_variants_inkscape",
+      "benchmark_inkscape_engine",
+      "fix_copies_B1_B4_verified",
+      "fix_B1_no_remaining_overlap",
+      "complex_connectors_manual_only",
+      "approx_fix_disabled_and_input_safe",
+      "inkscape_inverse_mapping_A5",
+      "sim_linux_P_cjk_bad",
+      "sim_linux_P_cjk_good"
+    ],
+    "plot": [
+      "standard_D1",
+      "standard_D2",
+      "standard_D3",
+      "low_concentrations",
+      "missing_level_breaks_line",
+      "text_hit_flags",
+      "role_stability_numeric_ids",
+      "role_stability_permuted",
+      "role_stability_with_time",
+      "role_stability_with_replicate_col",
+      "role_stability_string_run_ids",
+      "no_zero_and_6_runs",
+      "paired_units_and_missing"
+    ],
+    "blind": [
+      "P_cjk_bad",
+      "P_cjk_good",
+      "P_font",
+      "P_greek",
+      "P_sub",
+      "V1_bad",
+      "V1_good",
+      "V2_bad",
+      "V2_good",
+      "V3_bad",
+      "V3_good",
+      "V4_bad",
+      "V4_good"
+    ]
+  },
+  "return_codes": {
+    "make": 0,
+    "edge": 0,
+    "plot": 0,
+    "old": 0,
+    "vendor": 0,
+    "outside": 1,
+    "blind": 0,
+    "bench": 0,
+    "standard": 0,
+    "qa": 0
+  },
+  "benchmark": [
+    "baseline {'B': 1, 'G': 5, 'invalid': 0}",
+    "candidate {'B': 5, 'G': 5, 'invalid': 0}"
+  ],
+  "blind_summary": "variants: detected 5/5; false alarms 0/8",
+  "third_party": {
+    "entries": 7,
+    "files_checked": 6,
+    "ok": true,
+    "problems": []
+  },
+  "previous_checks": [
+    {
+      "case": "single_run",
+      "passed": true,
+      "rc": 0,
+      "status": "ok"
+    },
+    {
+      "case": "positive_control",
+      "passed": true,
+      "rc": 0,
+      "status": "ok"
+    },
+    {
+      "case": "flag_control",
+      "passed": true,
+      "rc": 0,
+      "status": "ok"
+    },
+    {
+      "case": "duplicates",
+      "passed": true,
+      "rc": 2,
+      "status": "needs_confirmation"
+    },
+    {
+      "case": "replicate",
+      "passed": true,
+      "rc": 2,
+      "status": "needs_confirmation"
+    },
+    {
+      "case": "qc_flag",
+      "passed": true,
+      "rc": 0,
+      "status": "ok"
+    },
+    {
+      "case": "fraction",
+      "passed": true,
+      "rc": 2,
+      "status": "needs_confirmation"
+    },
+    {
+      "case": "missing_group",
+      "passed": true,
+      "rc": 0,
+      "status": "ok"
+    },
+    {
+      "case": "units",
+      "passed": true,
+      "rc": 0,
+      "status": "ok"
+    },
+    {
+      "case": "missing_role",
+      "passed": true,
+      "rc": 2,
+      "status": "error"
+    },
+    {
+      "case": "compose_input",
+      "passed": true,
+      "rc": 2
+    },
+    {
+      "case": "gate",
+      "passed": true,
+      "rc": 1,
+      "overall_ok": false,
+      "steps": {
+        "plot_D1": 0,
+        "plot_D2": 0,
+        "plot_D3": 0,
+        "schematics_and_m2": 17,
+        "edit_E1": 2,
+        "compose_M1": 0
+      },
+      "injected_rc": 17
+    }
+  ],
+  "standard_run": {
+    "ok": true,
+    "gates": {
+      "steps_ok": true,
+      "edit_ok": true,
+      "m1_ok": true,
+      "missing_artifacts": [],
+      "qa_ok": true
+    },
+    "svgs": {
+      "E1_edited.svg": {
+        "rc": 0,
+        "errors": 0,
+        "warnings": 0
+      },
+      "M1/M1.svg": {
+        "rc": 0,
+        "errors": 0,
+        "warnings": 0
+      },
+      "figures/M2/M2.svg": {
+        "rc": 0,
+        "errors": 0,
+        "warnings": 0
+      },
+      "figures/M2_panel_a.svg": {
+        "rc": 0,
+        "errors": 0,
+        "warnings": 0
+      },
+      "figures/S1_schematic.svg": {
+        "rc": 0,
+        "errors": 0,
+        "warnings": 0
+      },
+      "figures/S2_pipeline.svg": {
+        "rc": 0,
+        "errors": 0,
+        "warnings": 0
+      },
+      "figures/plots/D1.svg": {
+        "rc": 0,
+        "errors": 0,
+        "warnings": 0
+      },
+      "panel_A.svg": {
+        "rc": 0,
+        "errors": 0,
+        "warnings": 0
+      },
+      "panel_B.svg": {
+        "rc": 0,
+        "errors": 0,
+        "warnings": 0
+      },
+      "plots/D1.svg": {
+        "rc": 0,
+        "errors": 0,
+        "warnings": 0
+      },
+      "plots/D2.svg": {
+        "rc": 0,
+        "errors": 0,
+        "warnings": 0
+      },
+      "plots/D3.svg": {
+        "rc": 0,
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    "m2a_inkscape": {
+      "editable_text_objects": 9,
+      "raster_images": 0,
+      "named_objects": 3,
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0
+    },
+    "committed_input_csv_hashes_unchanged": true,
+    "same_as_repository": {
+      "M2_panel_a.svg": true,
+      "S1_schematic.svg": true,
+      "S2_pipeline.svg": true
+    }
+  },
+  "outside_run": {
+    "error": "ValueError: '<scratch>/r2_outside/inputs/binding.csv' is not in the subpath of '<scratch>/r2'",
+    "report_exists": false
+  },
+  "independent_checks": {
+    "note": "All synthetic. The targets were intentionally selected by source inspection. These rates do not represent usage prevalence.",
+    "passed": 4,
+    "failed": 13,
+    "cases": [
+      {
+        "case": "distinct_wells",
+        "passed": true,
+        "input_csv": "run,well,dose_nM,MFI\n1,A1,0,2\n1,A2,1,10\n1,A3,1,90\n1,A4,10,100\n",
+        "extra": [],
+        "rc": 0,
+        "status": "ok",
+        "error": null,
+        "stderr": [],
+        "roles": {
+          "x": "dose_nM",
+          "y": "MFI",
+          "group": null,
+          "independent": "run",
+          "technical": "well",
+          "dose_unit": "nM",
+          "unit": null,
+          "group_label": "Sample",
+          "run_label": "run",
+          "source_note": "Synthetic data."
+        },
+        "exclusions": [],
+        "rows": [
+          {
+            "run": "1",
+            "dose": "0",
+            "value": "2.0",
+            "n_wells": "1",
+            "source_rows": "[0]"
+          },
+          {
+            "run": "1",
+            "dose": "1",
+            "value": "50.0",
+            "n_wells": "2",
+            "source_rows": "[1, 2]"
+          },
+          {
+            "run": "1",
+            "dose": "10",
+            "value": "100.0",
+            "n_wells": "1",
+            "source_rows": "[3]"
+          }
+        ],
+        "labels": [
+          "0",
+          "1",
+          "10",
+          "Dose (nM), log scale",
+          "0",
+          "50",
+          "100",
+          "MFI",
+          "Sample",
+          "MFI",
+          "Each line = one independent experiment at its true dose;",
+          "technical wells merged per experiment.",
+          "Positive doses are on a log10 axis; the 0 control sits in its",
+          "own off-axis slot and is never connected to log-scaled doses.",
+          "No curve fitting. Orange ring = single valid well.",
+          "Synthetic data."
+        ],
+        "qa_errors": 0
+      },
+      {
+        "case": "duplicate_well",
+        "passed": false,
+        "input_csv": "run,well,dose_nM,MFI\n1,A1,0,2\n1,A2,1,10\n1,A2,1,90\n1,A4,10,100\n",
+        "extra": [],
+        "rc": 0,
+        "status": "ok",
+        "error": null,
+        "stderr": [],
+        "roles": {
+          "x": "dose_nM",
+          "y": "MFI",
+          "group": null,
+          "independent": "run",
+          "technical": "well",
+          "dose_unit": "nM",
+          "unit": null,
+          "group_label": "Sample",
+          "run_label": "run",
+          "source_note": "Synthetic data."
+        },
+        "exclusions": [],
+        "rows": [
+          {
+            "run": "1",
+            "dose": "0",
+            "value": "2.0",
+            "n_wells": "1",
+            "source_rows": "[0]"
+          },
+          {
+            "run": "1",
+            "dose": "1",
+            "value": "50.0",
+            "n_wells": "2",
+            "source_rows": "[1, 2]"
+          },
+          {
+            "run": "1",
+            "dose": "10",
+            "value": "100.0",
+            "n_wells": "1",
+            "source_rows": "[3]"
+          }
+        ],
+        "labels": [
+          "0",
+          "1",
+          "10",
+          "Dose (nM), log scale",
+          "0",
+          "50",
+          "100",
+          "MFI",
+          "Sample",
+          "MFI",
+          "Each line = one independent experiment at its true dose;",
+          "technical wells merged per experiment.",
+          "Positive doses are on a log10 axis; the 0 control sits in its",
+          "own off-axis slot and is never connected to log-scaled doses.",
+          "No curve fitting. Orange ring = single valid well.",
+          "Synthetic data."
+        ],
+        "qa_errors": 0
+      },
+      {
+        "case": "null_run",
+        "passed": false,
+        "input_csv": "run,well,dose_nM,MFI\n1,A1,0,2\n1,A2,1,10\n,A3,1,90\n1,A4,10,100\n",
+        "extra": [],
+        "rc": 0,
+        "status": "ok",
+        "error": null,
+        "stderr": [],
+        "roles": {
+          "x": "dose_nM",
+          "y": "MFI",
+          "group": null,
+          "independent": "run",
+          "technical": "well",
+          "dose_unit": "nM",
+          "unit": null,
+          "group_label": "Sample",
+          "run_label": "run",
+          "source_note": "Synthetic data."
+        },
+        "exclusions": [],
+        "rows": [
+          {
+            "run": "1.0",
+            "dose": "0",
+            "value": "2.0",
+            "n_wells": "1",
+            "source_rows": "[0]"
+          },
+          {
+            "run": "1.0",
+            "dose": "1",
+            "value": "10.0",
+            "n_wells": "1",
+            "source_rows": "[1]"
+          },
+          {
+            "run": "1.0",
+            "dose": "10",
+            "value": "100.0",
+            "n_wells": "1",
+            "source_rows": "[3]"
+          }
+        ],
+        "labels": [
+          "0",
+          "1",
+          "10",
+          "Dose (nM), log scale",
+          "0",
+          "50",
+          "100",
+          "MFI",
+          "Sample",
+          "MFI",
+          "Each line = one independent experiment at its true dose;",
+          "technical wells merged per experiment.",
+          "Positive doses are on a log10 axis; the 0 control sits in its",
+          "own off-axis slot and is never connected to log-scaled doses.",
+          "No curve fitting. Orange ring = single valid well.",
+          "Synthetic data."
+        ],
+        "qa_errors": 0
+      },
+      {
+        "case": "null_dose",
+        "passed": false,
+        "input_csv": "run,well,dose_nM,MFI\n1,A1,0,2\n1,A2,1,10\n1,A3,,90\n1,A4,10,100\n",
+        "extra": [],
+        "rc": 0,
+        "status": "ok",
+        "error": null,
+        "stderr": [],
+        "roles": {
+          "x": "dose_nM",
+          "y": "MFI",
+          "group": null,
+          "independent": "run",
+          "technical": "well",
+          "dose_unit": "nM",
+          "unit": null,
+          "group_label": "Sample",
+          "run_label": "run",
+          "source_note": "Synthetic data."
+        },
+        "exclusions": [],
+        "rows": [
+          {
+            "run": "1",
+            "dose": "0.0",
+            "value": "2.0",
+            "n_wells": "1",
+            "source_rows": "[0]"
+          },
+          {
+            "run": "1",
+            "dose": "1.0",
+            "value": "10.0",
+            "n_wells": "1",
+            "source_rows": "[1]"
+          },
+          {
+            "run": "1",
+            "dose": "10.0",
+            "value": "100.0",
+            "n_wells": "1",
+            "source_rows": "[3]"
+          }
+        ],
+        "labels": [
+          "0",
+          "1",
+          "10",
+          "Dose (nM), log scale",
+          "0",
+          "50",
+          "100",
+          "MFI",
+          "Sample",
+          "MFI",
+          "Each line = one independent experiment at its true dose;",
+          "technical wells merged per experiment.",
+          "Positive doses are on a log10 axis; the 0 control sits in its",
+          "own off-axis slot and is never connected to log-scaled doses.",
+          "No curve fitting. Orange ring = single valid well.",
+          "Synthetic data."
+        ],
+        "qa_errors": 0
+      },
+      {
+        "case": "two_donors",
+        "passed": false,
+        "input_csv": "run,donor,well,dose_nM,MFI\n1,P1,A1,0,2\n1,P1,A2,1,10\n1,P1,A3,10,100\n1,P2,B1,0,8\n1,P2,B2,1,90\n1,P2,B3,10,130\n",
+        "extra": [
+          "--independent",
+          "run",
+          "--independent",
+          "donor"
+        ],
+        "rc": 0,
+        "status": "ok",
+        "error": null,
+        "stderr": [],
+        "roles": {
+          "x": "dose_nM",
+          "y": "MFI",
+          "group": null,
+          "independent": "run",
+          "technical": "well",
+          "dose_unit": "nM",
+          "unit": null,
+          "group_label": "Sample",
+          "run_label": "run",
+          "source_note": "Synthetic data."
+        },
+        "exclusions": [],
+        "rows": [
+          {
+            "run": "1",
+            "dose": "0",
+            "value": "5.0",
+            "n_wells": "2",
+            "source_rows": "[0, 3]"
+          },
+          {
+            "run": "1",
+            "dose": "1",
+            "value": "50.0",
+            "n_wells": "2",
+            "source_rows": "[1, 4]"
+          },
+          {
+            "run": "1",
+            "dose": "10",
+            "value": "115.0",
+            "n_wells": "2",
+            "source_rows": "[2, 5]"
+          }
+        ],
+        "labels": [
+          "0",
+          "1",
+          "10",
+          "Dose (nM), log scale",
+          "0",
+          "50",
+          "100",
+          "MFI",
+          "Sample",
+          "MFI",
+          "Each line = one independent experiment at its true dose;",
+          "technical wells merged per experiment.",
+          "Positive doses are on a log10 axis; the 0 control sits in its",
+          "own off-axis slot and is never connected to log-scaled doses.",
+          "No curve fitting.",
+          "Synthetic data."
+        ],
+        "qa_errors": 0
+      },
+      {
+        "case": "qc_pass_control",
+        "passed": true,
+        "input_csv": "clone,reads,qc_pass\na,100,1\nb,40,0\nc,0,1\n",
+        "extra": [],
+        "rc": 0,
+        "status": "ok",
+        "error": null,
+        "stderr": [],
+        "roles": {
+          "count": "reads",
+          "label": "clone",
+          "flag": null,
+          "source_note": "Synthetic data."
+        },
+        "exclusions": [],
+        "rows": [
+          {
+            "clone": "a",
+            "reads": "100",
+            "source_row": "0",
+            "not_detected": "False",
+            "rank": "1.0",
+            "tie": "False"
+          },
+          {
+            "clone": "b",
+            "reads": "40",
+            "source_row": "1",
+            "not_detected": "False",
+            "rank": "2.0",
+            "tie": "False"
+          },
+          {
+            "clone": "c",
+            "reads": "0",
+            "source_row": "2",
+            "not_detected": "True",
+            "rank": "",
+            "tie": "False"
+          }
+        ],
+        "labels": [
+          "0",
+          "20",
+          "40",
+          "60",
+          "80",
+          "100",
+          "Reads",
+          "a",
+          "b",
+          "c",
+          "100",
+          "40",
+          "ND",
+          "entry",
+          "ND (0 reads), no rank",
+          "140 reads in total; equal counts share a rank",
+          "(method='min'). ND (0 reads) is hatched with an x at 0 and",
+          "no rank. No hit-flag column supplied; no hit highlighting is",
+          "applied.",
+          "Abundance does not indicate binding affinity or function.",
+          "Synthetic data."
+        ],
+        "qa_errors": 0
+      },
+      {
+        "case": "qc_flag",
+        "passed": false,
+        "input_csv": "clone,reads,qc_flag\na,100,1\nb,40,0\nc,0,1\n",
+        "extra": [],
+        "rc": 0,
+        "status": "ok",
+        "error": null,
+        "stderr": [],
+        "roles": {
+          "count": "reads",
+          "label": "clone",
+          "flag": "qc_flag",
+          "source_note": "Synthetic data."
+        },
+        "exclusions": [],
+        "rows": [
+          {
+            "clone": "a",
+            "reads": "100",
+            "source_row": "0",
+            "not_detected": "False",
+            "rank": "1.0",
+            "tie": "False",
+            "hit_state": "True"
+          },
+          {
+            "clone": "b",
+            "reads": "40",
+            "source_row": "1",
+            "not_detected": "False",
+            "rank": "2.0",
+            "tie": "False",
+            "hit_state": "False"
+          },
+          {
+            "clone": "c",
+            "reads": "0",
+            "source_row": "2",
+            "not_detected": "True",
+            "rank": "",
+            "tie": "False",
+            "hit_state": "True"
+          }
+        ],
+        "labels": [
+          "0",
+          "20",
+          "40",
+          "60",
+          "80",
+          "100",
+          "Reads",
+          "a  †",
+          "b",
+          "c  †",
+          "100",
+          "40",
+          "ND",
+          "not hit",
+          "hit †",
+          "ND (0 reads), no rank",
+          "140 reads in total; equal counts share a rank",
+          "(method='min'). ND (0 reads) is hatched with an x at 0 and",
+          "no rank. Orange bars and † = screen hit from 'qc_flag'; 'not",
+          "hit' = explicit false or unknown flag (unknown values are",
+          "never highlighted).",
+          "Abundance does not indicate binding affinity or function.",
+          "Synthetic data."
+        ],
+        "qa_errors": 0
+      },
+      {
+        "case": "explicit_hit_priority",
+        "passed": false,
+        "input_csv": "clone,reads,qc_flag,screen_hit\na,100,1,0\nb,40,0,1\nc,0,0,0\n",
+        "extra": [],
+        "rc": 0,
+        "status": "ok",
+        "error": null,
+        "stderr": [],
+        "roles": {
+          "count": "reads",
+          "label": "clone",
+          "flag": "qc_flag",
+          "source_note": "Synthetic data."
+        },
+        "exclusions": [],
+        "rows": [
+          {
+            "clone": "a",
+            "reads": "100",
+            "source_row": "0",
+            "not_detected": "False",
+            "rank": "1.0",
+            "tie": "False",
+            "hit_state": "True"
+          },
+          {
+            "clone": "b",
+            "reads": "40",
+            "source_row": "1",
+            "not_detected": "False",
+            "rank": "2.0",
+            "tie": "False",
+            "hit_state": "False"
+          },
+          {
+            "clone": "c",
+            "reads": "0",
+            "source_row": "2",
+            "not_detected": "True",
+            "rank": "",
+            "tie": "False",
+            "hit_state": "False"
+          }
+        ],
+        "labels": [
+          "0",
+          "20",
+          "40",
+          "60",
+          "80",
+          "100",
+          "Reads",
+          "a  †",
+          "b",
+          "c",
+          "100",
+          "40",
+          "ND",
+          "not hit",
+          "hit †",
+          "ND (0 reads), no rank",
+          "140 reads in total; equal counts share a rank",
+          "(method='min'). ND (0 reads) is hatched with an x at 0 and",
+          "no rank. Orange bars and † = screen hit from 'qc_flag'; 'not",
+          "hit' = explicit false or unknown flag (unknown values are",
+          "never highlighted).",
+          "Abundance does not indicate binding affinity or function.",
+          "Synthetic data."
+        ],
+        "qa_errors": 0
+      },
+      {
+        "case": "reordered_hit",
+        "passed": true,
+        "input_csv": "clone,reads,screen_hit,qc_flag\na,100,0,1\nb,40,1,0\nc,0,0,0\n",
+        "extra": [],
+        "rc": 0,
+        "status": "ok",
+        "error": null,
+        "stderr": [],
+        "roles": {
+          "count": "reads",
+          "label": "clone",
+          "flag": "screen_hit",
+          "source_note": "Synthetic data."
+        },
+        "exclusions": [],
+        "rows": [
+          {
+            "clone": "a",
+            "reads": "100",
+            "source_row": "0",
+            "not_detected": "False",
+            "rank": "1.0",
+            "tie": "False",
+            "hit_state": "False"
+          },
+          {
+            "clone": "b",
+            "reads": "40",
+            "source_row": "1",
+            "not_detected": "False",
+            "rank": "2.0",
+            "tie": "False",
+            "hit_state": "True"
+          },
+          {
+            "clone": "c",
+            "reads": "0",
+            "source_row": "2",
+            "not_detected": "True",
+            "rank": "",
+            "tie": "False",
+            "hit_state": "False"
+          }
+        ],
+        "labels": [
+          "0",
+          "20",
+          "40",
+          "60",
+          "80",
+          "100",
+          "Reads",
+          "a",
+          "b  †",
+          "c",
+          "100",
+          "40",
+          "ND",
+          "not hit",
+          "hit †",
+          "ND (0 reads), no rank",
+          "140 reads in total; equal counts share a rank",
+          "(method='min'). ND (0 reads) is hatched with an x at 0 and",
+          "no rank. Orange bars and † = screen hit from 'screen_hit';",
+          "'not hit' = explicit false or unknown flag (unknown values are",
+          "never highlighted).",
+          "Abundance does not indicate binding affinity or function.",
+          "Synthetic data."
+        ],
+        "qa_errors": 0
+      },
+      {
+        "case": "manual_hit",
+        "passed": true,
+        "input_csv": "clone,reads,qc_flag,screen_hit\na,100,1,0\nb,40,0,1\nc,0,0,0\n",
+        "extra": [
+          "--flag",
+          "screen_hit"
+        ],
+        "rc": 0,
+        "status": "ok",
+        "error": null,
+        "stderr": [],
+        "roles": {
+          "count": "reads",
+          "label": "clone",
+          "flag": "screen_hit",
+          "source_note": "Synthetic data."
+        },
+        "exclusions": [],
+        "rows": [
+          {
+            "clone": "a",
+            "reads": "100",
+            "source_row": "0",
+            "not_detected": "False",
+            "rank": "1.0",
+            "tie": "False",
+            "hit_state": "False"
+          },
+          {
+            "clone": "b",
+            "reads": "40",
+            "source_row": "1",
+            "not_detected": "False",
+            "rank": "2.0",
+            "tie": "False",
+            "hit_state": "True"
+          },
+          {
+            "clone": "c",
+            "reads": "0",
+            "source_row": "2",
+            "not_detected": "True",
+            "rank": "",
+            "tie": "False",
+            "hit_state": "False"
+          }
+        ],
+        "labels": [
+          "0",
+          "20",
+          "40",
+          "60",
+          "80",
+          "100",
+          "Reads",
+          "a",
+          "b  †",
+          "c",
+          "100",
+          "40",
+          "ND",
+          "not hit",
+          "hit †",
+          "ND (0 reads), no rank",
+          "140 reads in total; equal counts share a rank",
+          "(method='min'). ND (0 reads) is hatched with an x at 0 and",
+          "no rank. Orange bars and † = screen hit from 'screen_hit';",
+          "'not hit' = explicit false or unknown flag (unknown values are",
+          "never highlighted).",
+          "Abundance does not indicate binding affinity or function.",
+          "Synthetic data."
+        ],
+        "qa_errors": 0
+      },
+      {
+        "case": "negative_reads",
+        "passed": false,
+        "input_csv": "clone,reads\na,100\nb,40\nc,-5\n",
+        "extra": [
+          "--count",
+          "reads"
+        ],
+        "rc": 0,
+        "status": "ok",
+        "error": null,
+        "stderr": [],
+        "roles": {
+          "count": "reads",
+          "label": "clone",
+          "flag": null,
+          "source_note": "Synthetic data."
+        },
+        "exclusions": [],
+        "rows": [
+          {
+            "clone": "a",
+            "reads": "100",
+            "source_row": "0",
+            "not_detected": "False",
+            "rank": "1.0",
+            "tie": "False"
+          },
+          {
+            "clone": "b",
+            "reads": "40",
+            "source_row": "1",
+            "not_detected": "False",
+            "rank": "2.0",
+            "tie": "False"
+          },
+          {
+            "clone": "c",
+            "reads": "-5",
+            "source_row": "2",
+            "not_detected": "False",
+            "rank": "3.0",
+            "tie": "False"
+          }
+        ],
+        "labels": [
+          "0",
+          "20",
+          "40",
+          "60",
+          "80",
+          "100",
+          "Reads",
+          "a",
+          "b",
+          "c",
+          "100",
+          "40",
+          "-5",
+          "entry",
+          "ND (0 reads), no rank",
+          "135 reads in total; equal counts share a rank",
+          "(method='min'). ND (0 reads) is hatched with an x at 0 and",
+          "no rank. No hit-flag column supplied; no hit highlighting is",
+          "applied.",
+          "Abundance does not indicate binding affinity or function.",
+          "Synthetic data."
+        ],
+        "qa_errors": 0
+      },
+      {
+        "case": "missing_reads",
+        "passed": false,
+        "input_csv": "clone,reads\na,100\nb,40\nc,\n",
+        "extra": [],
+        "rc": 1,
+        "status": null,
+        "error": null,
+        "stderr": [
+          "ValueError: cannot convert float NaN to integer"
+        ],
+        "roles": null,
+        "exclusions": [],
+        "rows": [],
+        "labels": [],
+        "qa_errors": null
+      },
+      {
+        "case": "percent",
+        "passed": false,
+        "input_csv": "clone,abundance_pct\na,60\nb,30\nc,10\n",
+        "extra": [],
+        "rc": 0,
+        "status": "ok",
+        "error": null,
+        "stderr": [],
+        "roles": {
+          "count": "abundance_pct",
+          "label": "clone",
+          "flag": null,
+          "source_note": "Synthetic data."
+        },
+        "exclusions": [],
+        "rows": [
+          {
+            "clone": "a",
+            "abundance_pct": "60",
+            "source_row": "0",
+            "not_detected": "False",
+            "rank": "1.0",
+            "tie": "False"
+          },
+          {
+            "clone": "b",
+            "abundance_pct": "30",
+            "source_row": "1",
+            "not_detected": "False",
+            "rank": "2.0",
+            "tie": "False"
+          },
+          {
+            "clone": "c",
+            "abundance_pct": "10",
+            "source_row": "2",
+            "not_detected": "False",
+            "rank": "3.0",
+            "tie": "False"
+          }
+        ],
+        "labels": [
+          "0",
+          "10",
+          "20",
+          "30",
+          "40",
+          "50",
+          "60",
+          "70",
+          "abundance pct",
+          "a",
+          "b",
+          "c",
+          "60",
+          "30",
+          "10",
+          "entry",
+          "ND (0 reads), no rank",
+          "100 reads in total; equal counts share a rank",
+          "(method='min'). ND (0 reads) is hatched with an x at 0 and",
+          "no rank. No hit-flag column supplied; no hit highlighting is",
+          "applied.",
+          "Abundance does not indicate binding affinity or function.",
+          "Synthetic data."
+        ],
+        "qa_errors": 0
+      },
+      {
+        "case": "paired_no_id",
+        "passed": false,
+        "input_csv": "pre,post\n10,15\n20,25\n30,35\n",
+        "extra": [
+          "--task",
+          "paired"
+        ],
+        "rc": 1,
+        "status": null,
+        "error": null,
+        "stderr": [
+          "IndexError: list index out of range"
+        ],
+        "roles": null,
+        "exclusions": [],
+        "rows": [],
+        "labels": [],
+        "qa_errors": null
+      },
+      {
+        "case": "no_dose",
+        "passed": false,
+        "input_csv": "run,signal\n1,2\n1,10\n1,100\n",
+        "extra": [
+          "--task",
+          "dose-response"
+        ],
+        "rc": 2,
+        "status": "error",
+        "error": "cannot prepare data: Length of values (0) does not match length of index (3)",
+        "stderr": [],
+        "roles": null,
+        "exclusions": [],
+        "rows": [],
+        "labels": [],
+        "qa_errors": null
+      },
+      {
+        "case": "names",
+        "passed": false,
+        "rc": [
+          0,
+          0
+        ],
+        "before": {
+          "Fig.svg": "4d83b70ca82fc6fdac5c53716e7fdc41e837c6c835f34589b1783147c0311726"
+        },
+        "after": {
+          "Fig.svg": "08800c4c0f7a90e3faafa7db28dc41301b9695ced1a18013adaf8a5028b9b3ab"
+        }
+      },
+      {
+        "case": "input_collision",
+        "passed": false,
+        "rc": 0,
+        "status": "ok",
+        "before": "717ae839481e77629ebd599036066b6aa5be2d43ea7a0900cc3bf2444be8b5ff",
+        "after": "15c700859326624a21cf8a2efd70ae4736ea829ff302711b22e864b923af00ec",
+        "logged_input_sha": "15c700859326624a21cf8a2efd70ae4736ea829ff302711b22e864b923af00ec"
+      }
+    ]
+  }
+}
