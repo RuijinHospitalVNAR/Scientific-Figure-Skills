@@ -162,13 +162,16 @@ def main():
                             "new_codes": new_codes, "new_ok": bool(new_ok)}
     report["first_run_comparison"] = comparison
 
-    # manifest of every input/output
+    # manifest of every input/output. Paths are relative to THIS run's output directory
+    # (R3-07: relative_to(ROOT) crashed with ValueError for output directories outside
+    # the repository, and the run died before writing RUN_REPORT.json). Inputs live under
+    # base/inputs since R2-11, so every entry is relative to `base` and works anywhere.
     manifest = {}
     for p in sorted(inputs.iterdir()):
-        manifest[str(p.relative_to(ROOT))] = {"sha256": sha(p), "bytes": p.stat().st_size}
+        manifest[f"inputs/{p.name}"] = {"sha256": sha(p), "bytes": p.stat().st_size}
     for p in sorted(base.rglob("*")):
         if p.is_file():
-            manifest[str(p.relative_to(ROOT))] = {"sha256": sha(p), "bytes": p.stat().st_size}
+            manifest[str(p.relative_to(base))] = {"sha256": sha(p), "bytes": p.stat().st_size}
     report["manifest"] = manifest
 
     qa_ok = all(v.get("errors") == 0 for v in qa_all.values()) and all(v["new_ok"] for v in comparison.values())

@@ -92,7 +92,9 @@ def schematic(mode):
             fig.rect(X(sx - w / 2), X(sy), X(w), X(hh), "#C7D6E4", "#7E9BB8", 2 * G, 1.4 * G)
             fig.path(f"M{X(sx - w / 2)} {X(sy)} L{X(sx)} {X(sy - head)} L{X(sx + w / 2)} {X(sy)} Z",
                      "none", fill="#A9BFD6")
-        for fx in (0.18, 0.50, 0.82):
+        # R3 §4: two front strands instead of three same-direction arrows, so the single
+        # domain is not misread as three separate units; the back sheet stays lighter.
+        for fx in (0.28, 0.72):
             sx = bx + bw * fx
             sy = by + bh * 0.38
             w, hh, head = (20 * G, 44 * G, 12 * G) if mode == "full" else (16 * G, 35 * G, 10 * G)
