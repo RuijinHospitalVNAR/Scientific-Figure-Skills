@@ -113,13 +113,8 @@ def infer_roles(prof):
                 continue
             roles.setdefault(role, []).append(col)
             assigned.add(col)
-    # bare 0/1 columns are hit-flag candidates when no named flag exists
-    if "flag" not in roles:
-        for col, meta in prof["columns"].items():
-            if col not in assigned and meta["binary"]:
-                roles["flag"] = [col]
-                assigned.add(col)
-                break
+    # R2-03: no bare 0/1 fallback for hit flags. A binary column (e.g. qc_pass) is not
+    # evidence of a screening result; only explicit hit-named columns or --flag are used.
     # pre/post measurement columns are recognised by name, never as dose
     for role in roles:
         roles[role] = [c for c in roles[role] if not (norm(c) in PRE_WORDS or norm(c) in POST_WORDS)]
@@ -213,8 +208,16 @@ def suggest(task, prof, design, args):
     cols = prof["columns"]
     out = {"task": task, "needs_confirmation": list(design.get("needs_confirmation", []))}
     if task == "dose-response":
-        dose = design["dose"][0]
-        resp = design["response"][0] if design["response"] else None
+        dose = (design.get("dose") or [None])[0]
+        resp = design["response"][0] if design.get("response") else None
+        if dose is None or resp is None:
+            # R2-09: never index empty role lists; explain what is missing and how to specify it.
+            missing = [name for name, vals in (("dose (--x)", design.get("dose")), ("response (--y)", design.get("response"))) if not vals]
+            out.update(recommended="insufficient columns for a dose-response figure; nothing will be plotted",
+                       why=[f"required column(s) not identified: {', '.join(missing)}",
+                            "specify them explicitly, e.g. --x <dose column> --y <response column>, or run without --task to let the design be inferred"],
+                       roles={"x": dose, "y": resp}, alternatives=[], do_not=["plot without a defined dose and response"])
+            return out
         indep = (design.get("independent") or [None])[0]
         tech = (design.get("technical") or [None])[0]
         group = (design.get("group") or [None])[0]
@@ -248,9 +251,14 @@ def suggest(task, prof, design, args):
                    alternatives=["Bland-Altman if agreement is the question", "bar of deltas (loses individual change)"],
                    do_not=["impute or zero-fill a missing value", "draw a line for an unpaired subject", "hide the no-change subject", "invent a unit"])
     elif task == "ranked-counts":
-        count = design["count"][0]
-        label = design["group"][0]
+        count = (design.get("count") or [None])[0]
+        label = (design.get("group") or [None])[0]
         flag = (design.get("flag") or [None])[0]
+        if count is None or label is None:
+            out.update(recommended="insufficient columns for ranked counts; nothing will be plotted",
+                       why=[f"required column(s) not identified: {', '.join(name for name, vals in (('count (--count)', design.get('count')), ('label (--group)', design.get('group'))) if not vals)}"],
+                       roles={"count": count, "label": label, "flag": flag}, alternatives=[], do_not=["rank rows without a defined count and label"])
+            return out
         out.update(recommended="ranked horizontal bars with hit highlighting; zero counts shown as not detected without a rank",
                    why=[f"'{count}' is a count per '{label}'", f"'{flag}' marks screen hits (parsed explicitly)" if flag else "no hit flag"],
                    roles={"count": count, "label": label, "flag": flag},
@@ -285,6 +293,50 @@ def hit_states(series):
     return states, sorted(unknown)
 
 
+def pre_flight_blockers(task, df, roles, design):
+    """R2-02/04/07: stop BEFORE any aggregation when the design would change the result.
+
+    Returns a list of blocking messages (empty = safe to proceed)."""
+    blockers = []
+    if task == "dose-response":
+        keys = [c for c in (roles.get("group"), roles.get("independent"), roles.get("x")) if c]
+        # R2-02: multiple rows for the same experiment and dose with no technical-replicate
+        # column is an undefined merge (the review measured a silent first-row keep).
+        if keys and not roles.get("technical"):
+            dup = df.duplicated(subset=keys, keep=False)
+            if bool(dup.any()):
+                example = df.loc[dup, keys].head(2).to_dict("records")
+                blockers.append(
+                    "same experiment and dose has multiple rows but no technical-replicate column is defined; "
+                    f"the merge rule is undefined (example rows for {example}). Add --technical, merge upstream, "
+                    "or confirm the intended rule")
+        # R2-07: an unassigned ambiguous column that varies inside would-be series changes
+        # the aggregation (the review measured 6 rows collapsing into 3 means). Confirm first.
+        ambig = design.get("_ambiguous", [])
+        if ambig and not roles.get("independent") and keys:
+            varying = []
+            for col in ambig:
+                if col not in df.columns:
+                    continue
+                if df.groupby(keys, dropna=False)[col].nunique(dropna=False).max() > 1:
+                    varying.append(col)
+            if varying:
+                blockers.append(
+                    f"ambiguous column(s) {varying} vary within experiment/dose groups and would change the "
+                    "aggregation; assign them explicitly (--independent/--group/--technical/--x) or remove them")
+    if task == "ranked-counts":
+        count = roles.get("count")
+        if count and count in df.columns:
+            values = df[count].dropna().astype(float)
+            # R2-04: reads are non-negative integers; fractions mean the semantics are unknown.
+            if len(values) and bool(((values % 1) != 0).any()):
+                blockers.append(
+                    f"count column '{count}' contains fractional values ({sorted(v for v in values if v % 1)[:4]}); "
+                    "counts must be non-negative integers. If these are relative abundances, say so explicitly "
+                    "(e.g. rename the column or pre-scale) — the figure refuses to guess the unit")
+    return blockers
+
+
 def prepare(task, df, roles):
     log_ = []
     if task == "dose-response":
@@ -293,6 +345,14 @@ def prepare(task, df, roles):
         log_.append(f"{len(df)} rows; {int(df[y].isna().sum())} missing {y} value(s) excluded from plotting")
         excluded = [{"row": int(i), "reason": f"{y} missing"} for i in df.index[df[y].isna()]]
         valid = df[df[y].notna()]
+        # R2-02: rows with a missing group key are never silently dropped; they are
+        # excluded with an explicit reason and row number.
+        for key_col in filter(None, [group]):
+            null_mask = valid[key_col].isna()
+            for i in valid.index[null_mask]:
+                excluded.append({"row": int(i), "reason": f"{key_col} missing (group key is empty); row cannot be assigned to a series"})
+                log_.append(f"excluded source row {int(i)}: {key_col} is empty; row cannot be assigned to a series and is not drawn")
+            valid = valid[valid[key_col].notna()]
         keys = [c for c in ([group, indep, x] if group else [indep, x]) if c]
         if tech:
             agg = valid.groupby(keys, sort=False)[y].agg(["mean", "count"]).reset_index().rename(columns={"mean": "value", "count": "n_wells"})
@@ -397,7 +457,10 @@ def setup_matplotlib(lang):
     cjk = ["Microsoft YaHei", "Noto Sans SC", "PingFang SC", "SimHei"] if lang == "zh" else []
     plt.rcParams.update({
         "svg.fonttype": "none", "pdf.fonttype": 42, "font.family": "sans-serif",
-        "font.sans-serif": ["Arial", "DejaVu Sans"] + cjk,
+        # DejaVu-first: it ships with matplotlib on every OS, so text layout and the SVG's
+        # primary font family are identical on Windows and Linux. Layout measured with one
+        # font and re-measured with a wider substitute was the R2 cross-platform overflow.
+        "font.sans-serif": ["DejaVu Sans", "Arial"] + cjk,
         "font.size": 8, "axes.labelsize": 8.5, "axes.titlesize": 9.5, "xtick.labelsize": 8,
         "ytick.labelsize": 8, "legend.fontsize": 7, "axes.spines.top": False, "axes.spines.right": False,
         "axes.edgecolor": PALETTE["ink"], "axes.labelcolor": PALETTE["ink"], "xtick.color": PALETTE["ink"],
@@ -422,24 +485,36 @@ def pretty_label(column, unit=None, capitalize=False):
 
 
 def measured_wrap(fig, text, fontsize, max_frac=0.97):
-    """Wrap one note to the figure width using the actual renderer, not a character estimate."""
-    renderer = fig.canvas.get_renderer()
-    limit = fig.bbox.width * max_frac
-    probe = fig.text(0, 0, "", fontsize=fontsize)
+    """Wrap one note to the figure width using the actual renderer, not a character estimate.
+
+    The measurement runs at a raised DPI: at the figure's default ~110 DPI the hinting of
+    ~7 pt glyphs quantizes per-glyph advances downward, so lines pass the wrap test but
+    measure wider in the exported SVG (the R2 cross-platform overflow). 300 DPI makes the
+    hinted advances track the true outline widths within ~2 %."""
+    limit_px = fig.bbox.width * max_frac
+    old_dpi = fig.dpi
+    fig.set_dpi(300)
     try:
-        words, lines, current = text.split(), [], ""
-        for word in words:
-            candidate = (current + " " + word).strip()
-            probe.set_text(candidate)
-            if current and probe.get_window_extent(renderer).width > limit:
+        fig.canvas.draw()
+        renderer = fig.canvas.get_renderer()
+        probe = fig.text(0, 0, "", fontsize=fontsize)
+        try:
+            words, lines, current = text.split(), [], ""
+            for word in words:
+                candidate = (current + " " + word).strip()
+                probe.set_text(candidate)
+                if current and probe.get_window_extent(renderer).width > limit_px * (300.0 / old_dpi):
+                    lines.append(current)
+                    current = word
+                else:
+                    current = candidate
+            if current:
                 lines.append(current)
-                current = word
-            else:
-                current = candidate
-        if current:
-            lines.append(current)
+        finally:
+            fig.texts.remove(probe)
     finally:
-        fig.texts.remove(probe)
+        fig.set_dpi(old_dpi)
+        fig.canvas.draw()
     return lines
 
 
@@ -448,7 +523,10 @@ def finish(fig, notes, width_mm, note_pt=7, min_axes_mm=42, top_pad_mm=0):
     fig.canvas.draw()
     lines = []
     for note in notes:
-        lines.extend(measured_wrap(fig, note, note_pt, max_frac=0.93) or [""])
+        # Wrap at 85% of the figure width: notes laid out with one font (e.g. Arial on
+        # Windows) are re-measured with a wider substitute (e.g. DejaVu on Linux QA) and
+        # must still fit — the review measured overflow on exactly this cross-font path.
+        lines.extend(measured_wrap(fig, note, note_pt, max_frac=0.85) or [""])
     line_h_mm = note_pt * 1.28 * 25.4 / 72.0
     notes_h_mm = len(lines) * line_h_mm + 5.0
     w_mm, h_mm = fig.get_figwidth() * 25.4, fig.get_figheight() * 25.4
@@ -524,14 +602,18 @@ def plot_dose_response(derived, roles, width_mm, lang):
     ax.set_xticks(ticks)
     ax.set_xticklabels(labels)
     ax.set_xlim(ticks[0] - 0.45, ticks[-1] + 0.45)
-    x_unit = roles.get("dose_unit") or (roles.get("unit") if roles.get("unit") in CONCENTRATION_UNITS else unit_of(roles["x"]))
+    # R2-05: the x-axis unit comes only from the dose column name or --dose-unit;
+    # --unit always describes the y (response) axis, independently of the x unit.
+    x_unit = roles.get("dose_unit") or unit_of(roles["x"])
     x_text = pretty_label(roles["x"], x_unit, capitalize=True)
     ax.set_xlabel(x_text + (", log scale" if positive_doses else ""))
-    y_unit = roles.get("unit") if roles.get("unit") not in CONCENTRATION_UNITS else None
+    y_unit = roles.get("unit")
     ax.set_ylabel(pretty_label(roles["y"], y_unit, capitalize=True) if y_unit else pretty_label(roles["y"], capitalize=True))
     leg1 = ax.legend(handles=handles, loc="upper left", title=(roles.get("group_label") or "Sample"), title_fontsize=7)
-    ax.add_artist(leg1)
+    # R2-08: ax.legend() already attaches leg1; re-adding it draws every label twice.
+    # Keep the first legend alive only when a second (run-style) legend replaces it.
     if len(runs) > 1:
+        ax.add_artist(leg1)
         run_handles = [plt.Line2D([], [], color=PALETTE["muted"], lw=1.2, ls=RUN_STYLES[i % len(RUN_STYLES)], alpha=RUN_ALPHAS[i % len(RUN_ALPHAS)],
                                   label=f"{roles.get('run_label') or 'run'} {r}") for i, r in enumerate(runs)]
         ax.legend(handles=run_handles, loc="upper left", bbox_to_anchor=(1.01, 1.0), borderaxespad=0.0, fontsize=7, handlelength=2.2)
@@ -601,7 +683,8 @@ def plot_ranked_counts(derived, roles, width_mm, lang):
                 ax.annotate("ND", (0.035 * maximum, y), xytext=(4, 0), textcoords="offset points", fontsize=7, color=PALETTE["muted"], va="center")
             else:
                 ax.barh(y, r[count], height=0.62, color=color, edgecolor="white", lw=0.5)
-                ax.annotate(f"{int(r[count])}", (r[count], y), xytext=(3, 0), textcoords="offset points", fontsize=7, va="center")
+                value = float(r[count])
+                ax.annotate(f"{value:g}" if value != int(value) else f"{int(value)}", (r[count], y), xytext=(3, 0), textcoords="offset points", fontsize=7, va="center")
         labels = []
         for _, r in chunk.iterrows():
             text = str(r[label])
@@ -673,9 +756,13 @@ def main():
         return 0
     blocking = [m for m in design.get("needs_confirmation", []) if m.startswith("role '") and "missing column" in m or m.startswith("column '")]
     unit_conflict = [m for m in design.get("needs_confirmation", []) if m.startswith("pre/post units differ")]
-    if task == "generic" or not roles.get("y" if task == "dose-response" else "pre" if task == "paired" else "count") or blocking or unit_conflict:
-        log("[plot_data] design ambiguous; run with --suggest and confirm roles:", json.dumps(design.get("needs_confirmation", [])))
-        print(json.dumps({"status": "needs_confirmation", "design": design, "suggestion": suggestion}, ensure_ascii=True, indent=2, default=str))
+    # R2-02/04/07: data-driven blockers evaluated before any aggregation or drawing.
+    pre_flight = pre_flight_blockers(task, df, roles, design)
+    if task == "generic" or not roles.get("y" if task == "dose-response" else "pre" if task == "paired" else "count") or blocking or unit_conflict or pre_flight:
+        all_blocking = list(blocking) + list(unit_conflict) + list(pre_flight)
+        log("[plot_data] design ambiguous; run with --suggest and confirm roles:", json.dumps(all_blocking))
+        print(json.dumps({"status": "needs_confirmation", "design": design, "suggestion": suggestion,
+                          "needs_confirmation": all_blocking}, ensure_ascii=True, indent=2, default=str))
         return 2
 
     try:

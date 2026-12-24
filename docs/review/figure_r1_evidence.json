@@ -1,0 +1,1183 @@
+{
+  "review_date": "2026-12-24",
+  "revision": "c283b4d91aa59a8fd2ba5efc302b731acee875a9",
+  "repository": "https://github.com/RuijinHospitalVNAR/Scientific-Figure-Skills",
+  "ci": {
+    "url": "https://github.com/RuijinHospitalVNAR/Scientific-Figure-Skills/actions/runs/51460516321",
+    "ubuntu": "success",
+    "windows": "success",
+    "includes_run_all": false
+  },
+  "local_environment": {
+    "os": "Linux",
+    "python": "3.12.16",
+    "matplotlib": "3.10.8",
+    "pandas": "2.2.3",
+    "fonttools": "4.61.1",
+    "inkscape": "1.4"
+  },
+  "checks_script_sha256": "c717cc71c51a994211d8e683f618ba1b666f5c96a9f20dcc9d136b5b390a5a46",
+  "repo_test_pass_lines": {
+    "reg": [
+      "technical_mean",
+      "paired_missing",
+      "rank_ties",
+      "edit_lock",
+      "approximate",
+      "matrix",
+      "nested_clip",
+      "arc_bounds",
+      "nonzero_viewbox",
+      "tspan_xy",
+      "circle",
+      "scale_preserved",
+      "input_protected",
+      "custom_refs",
+      "clip_ref",
+      "response_column",
+      "low_doses",
+      "missing_gap",
+      "hit_flag",
+      "provenance",
+      "qa_exit"
+    ],
+    "plots": [
+      "standard_D1",
+      "standard_D2",
+      "standard_D3",
+      "low_concentrations",
+      "missing_level_breaks_line",
+      "text_hit_flags",
+      "role_stability_numeric_ids",
+      "role_stability_permuted",
+      "role_stability_with_time",
+      "role_stability_with_replicate_col",
+      "role_stability_string_run_ids",
+      "no_zero_and_6_runs",
+      "paired_units_and_missing"
+    ],
+    "qa": [
+      "blind_variants_fonttools",
+      "blind_variants_inkscape",
+      "benchmark_inkscape_engine",
+      "fix_copies_B1_B4_verified",
+      "fix_B1_no_remaining_overlap",
+      "complex_connectors_manual_only",
+      "approx_fix_disabled_and_input_safe",
+      "inkscape_inverse_mapping_A5",
+      "sim_linux_P_cjk_bad",
+      "sim_linux_P_cjk_good"
+    ],
+    "blind": [
+      "P_cjk_bad   ",
+      "P_cjk_good  ",
+      "P_font      ",
+      "P_greek     ",
+      "P_sub       ",
+      "V1_bad      ",
+      "V1_good     ",
+      "V2_bad      ",
+      "V2_good     ",
+      "V3_bad      ",
+      "V3_good     ",
+      "V4_bad      ",
+      "V4_good     "
+    ]
+  },
+  "benchmark": [
+    "baseline {'B': 1, 'G': 5, 'invalid': 0}",
+    "candidate {'B': 5, 'G': 5, 'invalid': 0}"
+  ],
+  "blind_summary": "variants: detected 5/5; false alarms 0/8",
+  "third_party": {
+    "entries": 7,
+    "files_checked": 6,
+    "ok": true,
+    "problems": []
+  },
+  "normal_run_all": {
+    "ok": false,
+    "step_return_codes": {
+      "plot_D1": 0,
+      "plot_D2": 0,
+      "plot_D3": 0,
+      "schematics_and_m2": 1,
+      "edit_E1": 0,
+      "compose_M1": 0
+    },
+    "svg_qa": {
+      "E1_edited.svg": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "M1/M1.svg": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "figures/M2/M2.svg": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "figures/M2_panel_a.svg": {
+        "errors": 2,
+        "warnings": 0
+      },
+      "figures/S1_schematic.svg": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "figures/S2_pipeline.svg": {
+        "errors": 0,
+        "warnings": 1
+      },
+      "figures/plots/D1.svg": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "panel_A.svg": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "panel_B.svg": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "plots/D1.svg": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "plots/D2.svg": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "plots/D3.svg": {
+        "errors": 0,
+        "warnings": 0
+      }
+    },
+    "same_as_repository": {
+      "M2_panel_a.svg": true,
+      "S1_schematic.svg": true,
+      "S2_pipeline.svg": true
+    },
+    "m2a_hash": "8f1470e4303ad7df274f61e1103c93c1f28b05bc544cbbd39b32e0a7a210b7ad",
+    "M2a_qa": {
+      "auto": {
+        "engine": {
+          "name": "fonttools",
+          "complete": true,
+          "fonts": [
+            "DejaVuSans.ttf"
+          ],
+          "substituted_glyphs": "",
+          "missing_glyphs": 0,
+          "unresolved_families": []
+        },
+        "summary": {
+          "editable_text_objects": 11,
+          "raster_images": 0,
+          "named_objects": 3,
+          "errors": 2,
+          "warnings": 0,
+          "infos": 0
+        },
+        "findings": [
+          {
+            "code": "text_overlap",
+            "ids": [
+              "text#265",
+              "text#266"
+            ],
+            "severity": "error",
+            "message": "Text 'Dashed lines:' overlaps 'hypothetical binding'",
+            "bbox_mm": {
+              "x": 94.067,
+              "y": 51.383,
+              "w": 34.024,
+              "h": 0.624
+            },
+            "overlap_mm": [
+              34.024,
+              0.624
+            ],
+            "suggestion": "Increase spacing, wrap a label, or move the later label with data-qa-ignore for intentional overlap."
+          },
+          {
+            "code": "text_overlap",
+            "ids": [
+              "text#267",
+              "text#268"
+            ],
+            "severity": "error",
+            "message": "Text 'Schematic hypothesis' overlaps 'hypothetical binding'",
+            "bbox_mm": {
+              "x": 6.773,
+              "y": 111.666,
+              "w": 104.786,
+              "h": 0.624
+            },
+            "overlap_mm": [
+              104.786,
+              0.624
+            ],
+            "suggestion": "Increase spacing, wrap a label, or move the later label with data-qa-ignore for intentional overlap."
+          }
+        ]
+      },
+      "inkscape": {
+        "engine": {
+          "name": "inkscape",
+          "complete": true,
+          "calibration": {
+            "format": "x_y_w_h_page_px",
+            "expected_px": [
+              -85.0394,
+              -28.3465,
+              47.2441,
+              18.8976
+            ],
+            "measured_px": [
+              -85.0394,
+              -28.3465,
+              47.2441,
+              18.8976
+            ],
+            "pass": true
+          },
+          "fonts": [
+            "DejaVuSans.ttf"
+          ],
+          "substituted_glyphs": "",
+          "missing_glyphs": 0,
+          "unresolved_families": [],
+          "note": "rendered text ink boxes mapped via full inverse page matrix (viewBox origin and letterbox honoured)"
+        },
+        "summary": {
+          "editable_text_objects": 11,
+          "raster_images": 0,
+          "named_objects": 3,
+          "errors": 0,
+          "warnings": 0,
+          "infos": 0
+        },
+        "findings": []
+      }
+    }
+  },
+  "independent_checks": {
+    "note": "Only the gate case simulates a failure. All chart data and collision fixtures are synthetic. Results are targeted probes, not a random sample.",
+    "pass": 2,
+    "fail": 10,
+    "cases": [
+      {
+        "case": "single_run",
+        "passed": false,
+        "rc": 1,
+        "status": "draft_qa_failed",
+        "roles": {
+          "x": "dose_nM",
+          "y": "MFI",
+          "group": null,
+          "independent": "run",
+          "technical": "well",
+          "dose_unit": "nM",
+          "unit": null,
+          "group_label": "Sample",
+          "run_label": "run",
+          "source_note": "Synthetic data."
+        },
+        "confirmation": [],
+        "rows": [
+          {
+            "run": "1",
+            "dose": "0",
+            "value": "2.0",
+            "n_wells": "1",
+            "source_rows": "[0]"
+          },
+          {
+            "run": "1",
+            "dose": "1",
+            "value": "50.0",
+            "n_wells": "2",
+            "source_rows": "[1, 2]"
+          },
+          {
+            "run": "1",
+            "dose": "10",
+            "value": "100.0",
+            "n_wells": "1",
+            "source_rows": "[3]"
+          }
+        ],
+        "axis_and_notes": [
+          "0",
+          "1",
+          "10",
+          "Dose (nM), log scale",
+          "0",
+          "50",
+          "100",
+          "MFI",
+          "Sample",
+          "MFI",
+          "Sample",
+          "MFI",
+          "Each line = one independent experiment at its true dose;",
+          "technical wells merged per experiment.",
+          "Positive doses are on a log10 axis; the 0 control sits in its own",
+          "off-axis slot and is never connected to log-scaled doses. No curve",
+          "fitting. Orange ring = single valid well.",
+          "Synthetic data."
+        ],
+        "exclusions": [],
+        "qa": {
+          "returncode": 1,
+          "summary": {
+            "editable_text_objects": 18,
+            "raster_images": 0,
+            "named_objects": 48,
+            "errors": 2,
+            "warnings": 0,
+            "infos": 0
+          },
+          "findings": [
+            {
+              "code": "text_overlap",
+              "ids": [
+                "text#15",
+                "text#18"
+              ],
+              "severity": "error",
+              "message": "Text 'Sample' overlaps 'Sample'",
+              "bbox_mm": {
+                "x": 18.489,
+                "y": 5.271,
+                "w": 9.259,
+                "h": 2.469
+              },
+              "overlap_mm": [
+                9.259,
+                2.469
+              ],
+              "suggestion": "Increase spacing, wrap a label, or move the later label with data-qa-ignore for intentional overlap."
+            },
+            {
+              "code": "text_overlap",
+              "ids": [
+                "text#17",
+                "text#20"
+              ],
+              "severity": "error",
+              "message": "Text 'MFI' overlaps 'MFI'",
+              "bbox_mm": {
+                "x": 24.436,
+                "y": 8.895,
+                "w": 4.279,
+                "h": 2.469
+              },
+              "overlap_mm": [
+                4.279,
+                2.469
+              ],
+              "suggestion": "Increase spacing, wrap a label, or move the later label with data-qa-ignore for intentional overlap."
+            }
+          ]
+        },
+        "stderr": "",
+        "input_csv": "run,well,dose_nM,MFI\n1,1,0,2\n1,1,1,10\n1,2,1,90\n1,1,10,100\n"
+      },
+      {
+        "case": "positive_control",
+        "passed": true,
+        "rc": 0,
+        "status": "ok",
+        "roles": {
+          "x": "dose_nM",
+          "y": "MFI",
+          "group": null,
+          "independent": "run",
+          "technical": "well",
+          "dose_unit": "nM",
+          "unit": null,
+          "group_label": "Sample",
+          "run_label": "run",
+          "source_note": "Synthetic data."
+        },
+        "confirmation": [],
+        "rows": [
+          {
+            "run": "1",
+            "dose": "0",
+            "value": "2.0",
+            "n_wells": "1",
+            "source_rows": "[0]"
+          },
+          {
+            "run": "1",
+            "dose": "1",
+            "value": "50.0",
+            "n_wells": "2",
+            "source_rows": "[1, 2]"
+          },
+          {
+            "run": "1",
+            "dose": "10",
+            "value": "100.0",
+            "n_wells": "1",
+            "source_rows": "[3]"
+          },
+          {
+            "run": "2",
+            "dose": "0",
+            "value": "8.0",
+            "n_wells": "1",
+            "source_rows": "[4]"
+          },
+          {
+            "run": "2",
+            "dose": "1",
+            "value": "11.0",
+            "n_wells": "1",
+            "source_rows": "[5]"
+          },
+          {
+            "run": "2",
+            "dose": "10",
+            "value": "110.0",
+            "n_wells": "1",
+            "source_rows": "[6]"
+          }
+        ],
+        "axis_and_notes": [
+          "0",
+          "1",
+          "10",
+          "Dose (nM), log scale",
+          "0",
+          "50",
+          "100",
+          "MFI",
+          "Sample",
+          "MFI",
+          "run 1",
+          "run 2",
+          "Each line = one independent experiment at its true dose;",
+          "technical wells merged per experiment.",
+          "Positive doses are on a log10 axis; the 0 control sits in its own",
+          "off-axis slot and is never connected to log-scaled doses. No curve",
+          "fitting. Orange ring = single valid well.",
+          "Synthetic data."
+        ],
+        "exclusions": [],
+        "qa": {
+          "returncode": 0,
+          "summary": {
+            "editable_text_objects": 18,
+            "raster_images": 0,
+            "named_objects": 55,
+            "errors": 0,
+            "warnings": 0,
+            "infos": 0
+          },
+          "findings": []
+        },
+        "stderr": "",
+        "input_csv": "run,well,dose_nM,MFI\n1,1,0,2\n1,1,1,10\n1,2,1,90\n1,1,10,100\n2,1,0,8\n2,1,1,11\n2,1,10,110\n"
+      },
+      {
+        "case": "flag_control",
+        "passed": true,
+        "rc": 0,
+        "status": "ok",
+        "roles": {
+          "count": "reads",
+          "label": "clone",
+          "flag": "screen_hit",
+          "source_note": "Synthetic data."
+        },
+        "confirmation": [],
+        "rows": [
+          {
+            "clone": "v1",
+            "reads": "100",
+            "source_row": "0",
+            "not_detected": "False",
+            "rank": "1.0",
+            "tie": "False",
+            "hit_state": "True"
+          },
+          {
+            "clone": "v2",
+            "reads": "30",
+            "source_row": "1",
+            "not_detected": "False",
+            "rank": "2.0",
+            "tie": "False",
+            "hit_state": "False"
+          },
+          {
+            "clone": "v3",
+            "reads": "0",
+            "source_row": "2",
+            "not_detected": "True",
+            "rank": "",
+            "tie": "False",
+            "hit_state": ""
+          }
+        ],
+        "axis_and_notes": [
+          "0",
+          "20",
+          "40",
+          "60",
+          "80",
+          "100",
+          "Reads",
+          "v1  †",
+          "v2",
+          "v3",
+          "100",
+          "30",
+          "ND",
+          "not hit",
+          "hit †",
+          "ND (0 reads), no rank",
+          "130 reads in total; equal counts share a rank (method='min'). ND",
+          "(0 reads) is hatched with an x at 0 and no rank. Orange bars and †",
+          "= screen hit from 'screen_hit'; 'not hit' = explicit false or unknown",
+          "flag (unknown values are never highlighted).",
+          "Abundance does not indicate binding affinity or function.",
+          "Synthetic data."
+        ],
+        "exclusions": [],
+        "qa": {
+          "returncode": 0,
+          "summary": {
+            "editable_text_objects": 22,
+            "raster_images": 0,
+            "named_objects": 59,
+            "errors": 0,
+            "warnings": 0,
+            "infos": 0
+          },
+          "findings": []
+        },
+        "stderr": "",
+        "input_csv": "clone,reads,screen_hit\nv1,100,yes\nv2,30,no\nv3,0,unknown\n"
+      },
+      {
+        "case": "duplicates",
+        "passed": false,
+        "rc": 0,
+        "status": "ok",
+        "roles": {
+          "x": "dose_nM",
+          "y": "MFI",
+          "group": null,
+          "independent": "run",
+          "technical": null,
+          "dose_unit": "nM",
+          "unit": null,
+          "group_label": "Sample",
+          "run_label": "run",
+          "source_note": "Synthetic data."
+        },
+        "confirmation": [],
+        "rows": [
+          {
+            "run": "1",
+            "dose": "0",
+            "value": "2",
+            "n_wells": "1",
+            "source_rows": "[0]"
+          },
+          {
+            "run": "1",
+            "dose": "1",
+            "value": "10",
+            "n_wells": "1",
+            "source_rows": "[1, 2]"
+          },
+          {
+            "run": "1",
+            "dose": "10",
+            "value": "100",
+            "n_wells": "1",
+            "source_rows": "[3]"
+          },
+          {
+            "run": "2",
+            "dose": "0",
+            "value": "8",
+            "n_wells": "1",
+            "source_rows": "[4]"
+          },
+          {
+            "run": "2",
+            "dose": "1",
+            "value": "11",
+            "n_wells": "1",
+            "source_rows": "[5]"
+          },
+          {
+            "run": "2",
+            "dose": "10",
+            "value": "110",
+            "n_wells": "1",
+            "source_rows": "[6]"
+          }
+        ],
+        "axis_and_notes": [
+          "0",
+          "1",
+          "10",
+          "Dose (nM), log scale",
+          "0",
+          "50",
+          "100",
+          "MFI",
+          "Sample",
+          "MFI",
+          "run 1",
+          "run 2",
+          "Each line = one independent experiment.",
+          "Positive doses are on a log10 axis; the 0 control sits in its own",
+          "off-axis slot and is never connected to log-scaled doses. No curve",
+          "fitting. Orange ring = single valid well.",
+          "Synthetic data."
+        ],
+        "exclusions": [],
+        "qa": {
+          "returncode": 0,
+          "summary": {
+            "editable_text_objects": 17,
+            "raster_images": 0,
+            "named_objects": 56,
+            "errors": 0,
+            "warnings": 0,
+            "infos": 0
+          },
+          "findings": []
+        },
+        "stderr": "",
+        "input_csv": "run,dose_nM,MFI\n1,0,2\n1,1,10\n1,1,90\n1,10,100\n2,0,8\n2,1,11\n2,10,110\n"
+      },
+      {
+        "case": "replicate",
+        "passed": false,
+        "rc": 1,
+        "status": "draft_qa_failed",
+        "roles": {
+          "x": "dose_nM",
+          "y": "MFI",
+          "group": null,
+          "independent": null,
+          "technical": "well",
+          "dose_unit": "nM",
+          "unit": null,
+          "group_label": "Sample",
+          "run_label": "run",
+          "source_note": "Synthetic data."
+        },
+        "confirmation": [
+          "ambiguous columns not auto-assigned (['replicate']); use --independent/--group/--x if intended"
+        ],
+        "rows": [
+          {
+            "dose": "0",
+            "value": "5.0",
+            "n_wells": "2",
+            "source_rows": "[0, 3]"
+          },
+          {
+            "dose": "1",
+            "value": "50.0",
+            "n_wells": "2",
+            "source_rows": "[1, 4]"
+          },
+          {
+            "dose": "10",
+            "value": "115.0",
+            "n_wells": "2",
+            "source_rows": "[2, 5]"
+          }
+        ],
+        "axis_and_notes": [
+          "0",
+          "1",
+          "10",
+          "Dose (nM), log scale",
+          "0",
+          "50",
+          "100",
+          "MFI",
+          "Sample",
+          "MFI",
+          "Sample",
+          "MFI",
+          "Each line = one independent experiment at its true dose;",
+          "technical wells merged per experiment.",
+          "Positive doses are on a log10 axis; the 0 control sits in its own",
+          "off-axis slot and is never connected to log-scaled doses. No curve",
+          "fitting.",
+          "Synthetic data."
+        ],
+        "exclusions": [],
+        "qa": {
+          "returncode": 1,
+          "summary": {
+            "editable_text_objects": 18,
+            "raster_images": 0,
+            "named_objects": 45,
+            "errors": 2,
+            "warnings": 0,
+            "infos": 0
+          },
+          "findings": [
+            {
+              "code": "text_overlap",
+              "ids": [
+                "text#15",
+                "text#18"
+              ],
+              "severity": "error",
+              "message": "Text 'Sample' overlaps 'Sample'",
+              "bbox_mm": {
+                "x": 18.489,
+                "y": 6.215,
+                "w": 9.259,
+                "h": 2.469
+              },
+              "overlap_mm": [
+                9.259,
+                2.469
+              ],
+              "suggestion": "Increase spacing, wrap a label, or move the later label with data-qa-ignore for intentional overlap."
+            },
+            {
+              "code": "text_overlap",
+              "ids": [
+                "text#17",
+                "text#20"
+              ],
+              "severity": "error",
+              "message": "Text 'MFI' overlaps 'MFI'",
+              "bbox_mm": {
+                "x": 24.436,
+                "y": 9.84,
+                "w": 4.279,
+                "h": 2.469
+              },
+              "overlap_mm": [
+                4.279,
+                2.469
+              ],
+              "suggestion": "Increase spacing, wrap a label, or move the later label with data-qa-ignore for intentional overlap."
+            }
+          ]
+        },
+        "stderr": "",
+        "input_csv": "replicate,well,dose_nM,MFI\nR1,1,0,2\nR1,1,1,10\nR1,1,10,100\nR2,1,0,8\nR2,1,1,90\nR2,1,10,130\n"
+      },
+      {
+        "case": "qc_flag",
+        "passed": false,
+        "rc": 0,
+        "status": "ok",
+        "roles": {
+          "count": "reads",
+          "label": "clone",
+          "flag": "qc_pass",
+          "source_note": "Synthetic data."
+        },
+        "confirmation": [],
+        "rows": [
+          {
+            "clone": "v1",
+            "reads": "100",
+            "source_row": "0",
+            "not_detected": "False",
+            "rank": "1.0",
+            "tie": "False",
+            "hit_state": "True"
+          },
+          {
+            "clone": "v2",
+            "reads": "30",
+            "source_row": "1",
+            "not_detected": "False",
+            "rank": "2.0",
+            "tie": "False",
+            "hit_state": "False"
+          },
+          {
+            "clone": "v3",
+            "reads": "0",
+            "source_row": "2",
+            "not_detected": "True",
+            "rank": "",
+            "tie": "False",
+            "hit_state": "True"
+          }
+        ],
+        "axis_and_notes": [
+          "0",
+          "20",
+          "40",
+          "60",
+          "80",
+          "100",
+          "Reads",
+          "v1  †",
+          "v2",
+          "v3  †",
+          "100",
+          "30",
+          "ND",
+          "not hit",
+          "hit †",
+          "ND (0 reads), no rank",
+          "130 reads in total; equal counts share a rank (method='min'). ND",
+          "(0 reads) is hatched with an x at 0 and no rank. Orange bars and †",
+          "= screen hit from 'qc_pass'; 'not hit' = explicit false or unknown",
+          "flag (unknown values are never highlighted).",
+          "Abundance does not indicate binding affinity or function.",
+          "Synthetic data."
+        ],
+        "exclusions": [],
+        "qa": {
+          "returncode": 0,
+          "summary": {
+            "editable_text_objects": 22,
+            "raster_images": 0,
+            "named_objects": 59,
+            "errors": 0,
+            "warnings": 0,
+            "infos": 0
+          },
+          "findings": []
+        },
+        "stderr": "",
+        "input_csv": "clone,reads,qc_pass\nv1,100,1\nv2,30,0\nv3,0,1\n"
+      },
+      {
+        "case": "fraction",
+        "passed": false,
+        "rc": 0,
+        "status": "ok",
+        "roles": {
+          "count": "abundance",
+          "label": "clone",
+          "flag": null,
+          "source_note": "Synthetic data."
+        },
+        "confirmation": [],
+        "rows": [
+          {
+            "clone": "v1",
+            "abundance": "0.6",
+            "source_row": "0",
+            "not_detected": "False",
+            "rank": "1.0",
+            "tie": "False"
+          },
+          {
+            "clone": "v2",
+            "abundance": "0.3",
+            "source_row": "1",
+            "not_detected": "False",
+            "rank": "2.0",
+            "tie": "False"
+          },
+          {
+            "clone": "v3",
+            "abundance": "0.1",
+            "source_row": "2",
+            "not_detected": "False",
+            "rank": "3.0",
+            "tie": "False"
+          }
+        ],
+        "axis_and_notes": [
+          "0.0",
+          "0.1",
+          "0.2",
+          "0.3",
+          "0.4",
+          "0.5",
+          "0.6",
+          "0.7",
+          "abundance",
+          "v1",
+          "v2",
+          "v3",
+          "0",
+          "0",
+          "0",
+          "entry",
+          "ND (0 reads), no rank",
+          "0 reads in total; equal counts share a rank (method='min'). ND (0",
+          "reads) is hatched with an x at 0 and no rank. No hit-flag column",
+          "supplied; no hit highlighting is applied.",
+          "Abundance does not indicate binding affinity or function.",
+          "Synthetic data."
+        ],
+        "exclusions": [],
+        "qa": {
+          "returncode": 0,
+          "summary": {
+            "editable_text_objects": 22,
+            "raster_images": 0,
+            "named_objects": 59,
+            "errors": 0,
+            "warnings": 0,
+            "infos": 0
+          },
+          "findings": []
+        },
+        "stderr": "",
+        "input_csv": "clone,abundance\nv1,0.6\nv2,0.3\nv3,0.1\n"
+      },
+      {
+        "case": "missing_group",
+        "passed": false,
+        "rc": 0,
+        "status": "ok",
+        "roles": {
+          "x": "dose_nM",
+          "y": "MFI",
+          "group": "sample",
+          "independent": "run",
+          "technical": "well",
+          "dose_unit": "nM",
+          "unit": null,
+          "group_label": "Sample",
+          "run_label": "run",
+          "source_note": "Synthetic data."
+        },
+        "confirmation": [],
+        "rows": [
+          {
+            "group": "A",
+            "run": "1",
+            "dose": "0",
+            "value": "2.0",
+            "n_wells": "1",
+            "source_rows": "[0]"
+          },
+          {
+            "group": "A",
+            "run": "1",
+            "dose": "1",
+            "value": "10.0",
+            "n_wells": "1",
+            "source_rows": "[1]"
+          },
+          {
+            "group": "A",
+            "run": "1",
+            "dose": "10",
+            "value": "100.0",
+            "n_wells": "1",
+            "source_rows": "[3]"
+          },
+          {
+            "group": "A",
+            "run": "2",
+            "dose": "0",
+            "value": "8.0",
+            "n_wells": "1",
+            "source_rows": "[4]"
+          },
+          {
+            "group": "A",
+            "run": "2",
+            "dose": "1",
+            "value": "11.0",
+            "n_wells": "1",
+            "source_rows": "[5]"
+          },
+          {
+            "group": "A",
+            "run": "2",
+            "dose": "10",
+            "value": "110.0",
+            "n_wells": "1",
+            "source_rows": "[6]"
+          }
+        ],
+        "axis_and_notes": [
+          "0",
+          "1",
+          "10",
+          "Dose (nM), log scale",
+          "0",
+          "50",
+          "100",
+          "MFI",
+          "Sample",
+          "A",
+          "run 1",
+          "run 2",
+          "Each line = one independent experiment at its true dose;",
+          "technical wells merged per experiment.",
+          "Positive doses are on a log10 axis; the 0 control sits in its own",
+          "off-axis slot and is never connected to log-scaled doses. No curve",
+          "fitting. Orange ring = single valid well.",
+          "Synthetic data."
+        ],
+        "exclusions": [],
+        "qa": {
+          "returncode": 0,
+          "summary": {
+            "editable_text_objects": 18,
+            "raster_images": 0,
+            "named_objects": 56,
+            "errors": 0,
+            "warnings": 0,
+            "infos": 0
+          },
+          "findings": []
+        },
+        "stderr": "",
+        "input_csv": "sample,run,well,dose_nM,MFI\nA,1,1,0,2\nA,1,1,1,10\n,1,2,1,90\nA,1,1,10,100\nA,2,1,0,8\nA,2,1,1,11\nA,2,1,10,110\n"
+      },
+      {
+        "case": "units",
+        "passed": false,
+        "rc": 0,
+        "status": "ok",
+        "roles": {
+          "x": "dose",
+          "y": "signal",
+          "group": null,
+          "independent": "run",
+          "technical": null,
+          "dose_unit": null,
+          "unit": "nM",
+          "group_label": "Sample",
+          "run_label": "run",
+          "source_note": "Synthetic data."
+        },
+        "confirmation": [],
+        "rows": [
+          {
+            "run": "1",
+            "dose": "0",
+            "value": "2",
+            "n_wells": "1",
+            "source_rows": "[0]"
+          },
+          {
+            "run": "1",
+            "dose": "1",
+            "value": "10",
+            "n_wells": "1",
+            "source_rows": "[1]"
+          },
+          {
+            "run": "1",
+            "dose": "10",
+            "value": "100",
+            "n_wells": "1",
+            "source_rows": "[2]"
+          },
+          {
+            "run": "2",
+            "dose": "0",
+            "value": "8",
+            "n_wells": "1",
+            "source_rows": "[3]"
+          },
+          {
+            "run": "2",
+            "dose": "1",
+            "value": "11",
+            "n_wells": "1",
+            "source_rows": "[4]"
+          },
+          {
+            "run": "2",
+            "dose": "10",
+            "value": "110",
+            "n_wells": "1",
+            "source_rows": "[5]"
+          }
+        ],
+        "axis_and_notes": [
+          "0",
+          "1",
+          "10",
+          "Dose (nM), log scale",
+          "0",
+          "50",
+          "100",
+          "Signal",
+          "Sample",
+          "signal",
+          "run 1",
+          "run 2",
+          "Each line = one independent experiment.",
+          "Positive doses are on a log10 axis; the 0 control sits in its own",
+          "off-axis slot and is never connected to log-scaled doses. No curve",
+          "fitting. Orange ring = single valid well.",
+          "Synthetic data."
+        ],
+        "exclusions": [],
+        "qa": {
+          "returncode": 0,
+          "summary": {
+            "editable_text_objects": 17,
+            "raster_images": 0,
+            "named_objects": 56,
+            "errors": 0,
+            "warnings": 0,
+            "infos": 0
+          },
+          "findings": []
+        },
+        "stderr": "",
+        "input_csv": "run,dose,signal\n1,0,2\n1,1,10\n1,10,100\n2,0,8\n2,1,11\n2,10,110\n"
+      },
+      {
+        "case": "missing_role",
+        "passed": false,
+        "rc": 1,
+        "status": null,
+        "roles": null,
+        "confirmation": null,
+        "rows": [],
+        "axis_and_notes": [],
+        "exclusions": null,
+        "qa": null,
+        "stderr": ", in main\n    suggestion = suggest(task, prof, design, args)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<repo>/skills/draw-nature-figures/scripts/plot_data.py\", line 216, in suggest\n    dose = design[\"dose\"][0]\n           ~~~~~~~~~~~~~~^^^\nIndexError: list index out of range\n",
+        "input_csv": "run,signal\n1,2\n1,10\n1,100\n"
+      },
+      {
+        "case": "compose_input",
+        "passed": false,
+        "rc": 0,
+        "original": "df51298dd8e47b17519e2b9995ff811c941bda91f0d5618ca7a801d82a0c7988",
+        "after": "17a2adbed6dfad99e3c9403202f72e9209199b01c181fe1af3ec6e463b501862",
+        "reported_input_hash": "17a2adbed6dfad99e3c9403202f72e9209199b01c181fe1af3ec6e463b501862",
+        "stderr": ""
+      },
+      {
+        "case": "gate",
+        "passed": false,
+        "rc": 0,
+        "overall_ok": true,
+        "steps": {
+          "plot_D1": 0,
+          "plot_D2": 0,
+          "plot_D3": 0,
+          "schematics_and_m2": 17,
+          "edit_E1": 2,
+          "compose_M1": 0
+        },
+        "injected_rc": 17
+      }
+    ]
+  }
+}

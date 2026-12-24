@@ -49,8 +49,10 @@ def main():
         print(f"[run_all] output directory must be fresh: {base}", file=sys.stderr)
         return 2
     base.mkdir(parents=True)
-    inputs = HERE / "inputs"
-    inputs.mkdir(exist_ok=True)
+    # R2-11: synthetic inputs are written to THIS run's artifact directory, never to the
+    # committed examples/r1/inputs — a custom --out must not touch repository files.
+    inputs = base / "inputs"
+    inputs.mkdir(parents=True, exist_ok=True)
     for name, rows in CSV_ROWS.items():
         lines = [",".join("" if v is None else str(v) for v in row) for row in rows]
         (inputs / name).write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -72,7 +74,7 @@ def main():
     # S1 / S2 / M2a / M2 (fresh copies into base/figures)
     figs = base / "figures"
     figs.mkdir()
-    r = run([HERE / "make_r1_figures.py", figs])
+    r = run([HERE / "make_r1_figures.py", figs, "--inputs", inputs])
     fig_report = json.loads((figs / "figures_report.json").read_text(encoding="utf-8")) if (figs / "figures_report.json").exists() else {}
     report["steps"]["schematics_and_m2"] = {"rc": r.returncode, "qa": fig_report.get("qa"),
                                             "stderr_tail": r.stderr[-300:] if r.returncode else ""}
@@ -170,12 +172,28 @@ def main():
     report["manifest"] = manifest
 
     qa_ok = all(v.get("errors") == 0 for v in qa_all.values()) and all(v["new_ok"] for v in comparison.values())
-    plots_ok = all(v.get("rc") == 0 and v.get("status") == "ok" for k, v in report["steps"].items() if k.startswith("plot_"))
-    report["ok"] = bool(qa_ok and plots_ok)
+    # R2-06: the run only succeeds when EVERY required step succeeded AND every expected
+    # artifact exists. The review measured a top-level ok=true despite a failed schematic
+    # step (rc 17) and a failed edit (rc 2).
+    required_artifacts = [
+        "inputs/binding.csv", "inputs/paired.csv", "inputs/clones.csv",
+        "plots/D1.svg", "plots/D2.svg", "plots/D3.svg",
+        "figures/S1_schematic.svg", "figures/S2_pipeline.svg", "figures/M2_panel_a.svg",
+        "figures/M2/M2.svg", "M1/M1.svg", "E1_edited.svg",
+    ]
+    missing = [a for a in required_artifacts if not (base / a).is_file()]
+    steps_ok = all(v.get("rc") == 0 for v in report["steps"].values())
+    edit_ok = report["steps"]["edit_E1"].get("status") == "ok"
+    m1_ok = not report["steps"]["compose_M1"].get("verify", {}).get("duplicate_ids") \
+        and not report["steps"]["compose_M1"].get("verify", {}).get("unresolved_refs")
+    report["gates"] = {"steps_ok": steps_ok, "edit_ok": edit_ok, "m1_ok": m1_ok,
+                       "missing_artifacts": missing, "qa_ok": bool(qa_ok)}
+    report["ok"] = bool(steps_ok and edit_ok and m1_ok and not missing and qa_ok)
     (base / "RUN_REPORT.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({"ok": report["ok"], "out": str(base),
                       "qa_errors_total": sum(v.get("errors", 0) for v in qa_all.values()),
-                      "comparison_ok": all(v["new_ok"] for v in comparison.values())}, ensure_ascii=False))
+                      "comparison_ok": all(v["new_ok"] for v in comparison.values()),
+                      "gates": report["gates"]}, ensure_ascii=False))
     return 0 if report["ok"] else 1
 
 

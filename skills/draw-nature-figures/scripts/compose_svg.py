@@ -16,6 +16,7 @@ import argparse
 from collections import Counter
 import copy
 import json
+import os
 import re
 import shlex
 import sys
@@ -469,6 +470,7 @@ def main():
     titles += [""] * (len(args.panels) - len(titles))
     relative = args.relative_widths or [1.0] * len(args.panels)
     panels = []
+    input_hashes = {}
     try:
         if len(labels) != len(args.panels):
             raise ValueError("--panels and --labels must have the same count")
@@ -480,6 +482,25 @@ def main():
                 raise ValueError(f"{path.name}: root is not svg")
             refuse_untrusted(root, path)
             panels.append((path, root))
+            # R2-01: record the input hash at READ time; re-verified after any write below.
+            input_hashes[str(path.resolve())] = __import__("hashlib").sha256(path.read_bytes()).hexdigest()
+        # R2-01: refuse before writing anything when an output would collide with an input
+        # (same resolved path, an existing symlink/hardlink identity, or the same file).
+        planned_outputs = [args.out.resolve() / f"{args.name}.svg"]
+        planned_outputs += [args.out.resolve() / f"{args.name}.{ext}" for ext in args.export]
+        planned_outputs.append(args.out.resolve() / f"{args.name}_compose.json")
+        for output in planned_outputs:
+            for src_path in {Path(k) for k in input_hashes}:
+                collision = output == src_path
+                if not collision and output.exists() and src_path.exists():
+                    try:
+                        collision = os.path.samefile(output, src_path)
+                    except OSError:
+                        collision = False
+                if collision:
+                    raise ValueError(
+                        f"refusing to write: output '{output}' is the same file as input panel '{src_path}'. "
+                        "Choose a different --name or --out; the input was NOT modified")
         out, layout = compose(panels, labels, args.width_mm, args.gutter_mm, relative, titles,
                               args.title_mm, args.label_mm, args.margin_mm, args.equal_height)
     except ValueError as exc:
@@ -503,9 +524,15 @@ def main():
         panel_texts += ["".join(el.itertext()).strip() for el in root.iter() if local(el.tag) == "text" and "".join(el.itertext()).strip()][:3]
     verification = verify(svg_path, panel_texts[:12], {"blue": "#527FA2", "purple": "#7C6BA3", "orange": "#C99455", "teal": "#58948D"})
     verification["export_note"] = export_note
+    # R2-01: verify every input is byte-identical after writing the outputs.
+    modified_inputs = [p for p, digest in input_hashes.items()
+                       if not Path(p).is_file() or __import__("hashlib").sha256(Path(p).read_bytes()).hexdigest() != digest]
+    if modified_inputs:
+        raise SystemExit(f"[compose] input files were modified during composition: {modified_inputs}")
     report = {
         "inputs": [str(p) for p in args.panels],
-        "input_sha256": {str(p): __import__("hashlib").sha256(p.read_bytes()).hexdigest() for p in args.panels},
+        "input_sha256": input_hashes,
+        "inputs_unmodified": True,
         "layout": layout, "verification": verification,
         "reproduce": shlex.join(["python", Path(__file__).name] + sys.argv[1:]),
     }

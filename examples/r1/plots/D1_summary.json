@@ -1,8 +1,8 @@
 {
   "status": "ok",
   "input": {
-    "path": "D:\\github_local\\draw-nature-figures\\bench\\run_02\\inputs\\binding.csv",
-    "sha256": "8f2ffe42b0dd0ebd7b7c6c5ab9efeeb135b8e1ec10e9093701d13a14b8fa1740",
+    "path": "D:\\github_local\\Scientific-Figure-Skills\\examples\\r1\\inputs\\binding.csv",
+    "sha256": "4b6a105c794e84e3b09a7150f0dd4b162d60f80d3bf712f46efecdc15f27b488",
     "rows": 48
   },
   "task": "dose-response",
@@ -67,7 +67,7 @@
         "binary": false,
         "range": [
           18.0,
-          113.9090909090909
+          113.909091
         ]
       }
     }
@@ -147,10 +147,10 @@
   "synthetic": true,
   "derived_rows": 24,
   "outputs": [
-    "D:\\github_local\\draw-nature-figures\\deliverables_r1\\plots\\D1.svg",
-    "D:\\github_local\\draw-nature-figures\\deliverables_r1\\plots\\D1.pdf",
-    "D:\\github_local\\draw-nature-figures\\deliverables_r1\\plots\\D1.png",
-    "D:\\github_local\\draw-nature-figures\\deliverables_r1\\plots\\D1_plot_table.csv"
+    "D:\\github_local\\Scientific-Figure-Skills\\examples\\r1\\plots\\D1.svg",
+    "D:\\github_local\\Scientific-Figure-Skills\\examples\\r1\\plots\\D1.pdf",
+    "D:\\github_local\\Scientific-Figure-Skills\\examples\\r1\\plots\\D1.png",
+    "D:\\github_local\\Scientific-Figure-Skills\\examples\\r1\\plots\\D1_plot_table.csv"
   ],
   "qa_svg": {
     "returncode": 0,
@@ -165,10 +165,10 @@
     "findings": []
   },
   "arguments": {
-    "csv": "D:\\github_local\\draw-nature-figures\\bench\\run_02\\inputs\\binding.csv",
+    "csv": "D:\\github_local\\Scientific-Figure-Skills\\examples\\r1\\inputs\\binding.csv",
     "task": "auto",
     "suggest": false,
-    "out": "D:\\github_local\\draw-nature-figures\\deliverables_r1\\plots",
+    "out": "D:\\github_local\\Scientific-Figure-Skills\\examples\\r1\\plots",
     "name": "D1",
     "width_mm": 90,
     "lang": "en",
@@ -185,5 +185,5 @@
     "x": null,
     "y": null
   },
-  "reproduce": "python plot_data.py 'D:\\github_local\\draw-nature-figures\\bench\\run_02\\inputs\\binding.csv' --out 'D:\\github_local\\draw-nature-figures\\deliverables_r1\\plots' --name D1 --synthetic"
+  "reproduce": "python plot_data.py 'D:\\github_local\\Scientific-Figure-Skills\\examples\\r1\\inputs\\binding.csv' --out 'D:\\github_local\\Scientific-Figure-Skills\\examples\\r1\\plots' --name D1 --synthetic"
 }
