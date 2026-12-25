@@ -39,7 +39,7 @@
   "d1": {
     "returncode": 0,
     "summary": {
-      "editable_text_objects": 21,
+      "editable_text_objects": 19,
       "raster_images": 0,
       "named_objects": 68,
       "errors": 0,
@@ -55,12 +55,12 @@
     "unresolved_semantic_refs": [],
     "semantic_refs_checked": 0,
     "named_objects": 75,
-    "text_objects": 34,
+    "text_objects": 32,
     "raster_images": 0,
     "pdf": {
       "page_mm": [
         180.0,
-        87.36
+        82.61
       ],
       "texts_found": {
         "a": true,
@@ -74,18 +74,18 @@
       },
       "fonts": [
         "MJVEQT+Arial-BoldMT",
-        "WYGGOM+ArialMT"
+        "PHBROY+ArialMT"
       ],
       "raster_images": 0
     },
     "png": {
       "width_px": 2400,
-      "height_px": 1165,
+      "height_px": 1101,
       "color_hits": {
-        "blue": 2257,
-        "purple": 1133,
-        "orange": 173,
-        "teal": 853
+        "blue": 2268,
+        "purple": 1146,
+        "orange": 196,
+        "teal": 820
       }
     },
     "export_note": null

@@ -35,16 +35,13 @@
         ]
       },
       "well": {
-        "dtype": "numeric",
+        "dtype": "categorical",
         "missing": 0,
         "n_unique": 2,
         "unit": null,
         "id_like": false,
-        "binary": false,
-        "range": [
-          1.0,
-          2.0
-        ]
+        "binary": "False",
+        "range": null
       },
       "concentration_nM": {
         "dtype": "numeric",
@@ -91,6 +88,7 @@
     "independent": [
       "run"
     ],
+    "blocking": [],
     "response_candidates": [
       "MFI"
     ],
@@ -103,14 +101,19 @@
     "why": [
       "'concentration_nM' is an ordered dose with 4 levels in nM",
       "'MFI' is the response",
-      "'run' identifies independent experiments",
+      "'run' identify independent experiments",
+      "'sample' separate the curves",
       "'well' are technical replicates merged per experiment first"
     ],
     "roles": {
       "x": "concentration_nM",
       "y": "MFI",
-      "group": "sample",
-      "independent": "run",
+      "group": [
+        "sample"
+      ],
+      "independent": [
+        "run"
+      ],
       "technical": "well",
       "dose_unit": "nM",
       "unit": null,
@@ -155,7 +158,7 @@
   "qa_svg": {
     "returncode": 0,
     "summary": {
-      "editable_text_objects": 21,
+      "editable_text_objects": 19,
       "raster_images": 0,
       "named_objects": 68,
       "errors": 0,

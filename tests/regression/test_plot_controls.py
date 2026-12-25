@@ -97,7 +97,7 @@ variants = {
 }
 # R3-03: the independent role is a LIST of columns (composite experiment identities are
 # supported); a single column is reported as a one-element list.
-expected_roles = {"x": "concentration_nM", "y": "MFI", "group": "sample", "independent": ["run"], "technical": "well"}
+expected_roles = {"x": "concentration_nM", "y": "MFI", "group": ["sample"], "independent": ["run"], "technical": "well"}
 for key, vdf in variants.items():
     p = OUT / f"{key}.csv"
     vdf.to_csv(p, index=False)

@@ -258,12 +258,10 @@
 <path d="M410.6 270.0 L419.6 259.0 L428.6 270.0 Z" stroke="none" fill="#A9BFD6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="452.84" y="270.0" width="18.0" height="40.0" fill="#C7D6E4" stroke="#7E9BB8" rx="2.0" stroke-width="1.4"/>
 <path d="M452.84 270.0 L461.84 259.0 L470.84 270.0 Z" stroke="none" fill="#A9BFD6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="393.76" y="243.0" width="20.0" height="44.0" fill="#527FA2" stroke="#527FA2" rx="2.0" stroke-width="1.2"/>
-<path d="M393.76 243.0 L403.76 231.0 L413.76 243.0 Z" stroke="none" fill="#527FA2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="436.0" y="243.0" width="20.0" height="44.0" fill="#527FA2" stroke="#527FA2" rx="2.0" stroke-width="1.2"/>
-<path d="M436.0 243.0 L446.0 231.0 L456.0 243.0 Z" stroke="none" fill="#527FA2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="478.24" y="243.0" width="20.0" height="44.0" fill="#527FA2" stroke="#527FA2" rx="2.0" stroke-width="1.2"/>
-<path d="M478.24 243.0 L488.24 231.0 L498.24 243.0 Z" stroke="none" fill="#527FA2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="406.96" y="243.0" width="20.0" height="44.0" fill="#527FA2" stroke="#527FA2" rx="2.0" stroke-width="1.2"/>
+<path d="M406.96 243.0 L416.96 231.0 L426.96 243.0 Z" stroke="none" fill="#527FA2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="465.04" y="243.0" width="20.0" height="44.0" fill="#527FA2" stroke="#527FA2" rx="2.0" stroke-width="1.2"/>
+<path d="M465.04 243.0 L475.04 231.0 L485.04 243.0 Z" stroke="none" fill="#527FA2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M392.0 330.0 q 12.0 16.0 26.0 2.0 q 12.0 16.0 26.0 2.0" stroke="#527FA2" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
 <line x1="404.0" y1="344.0" x2="388.0" y2="362.0" stroke="#657487" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="5 5"/>
 <line x1="488.0" y1="344.0" x2="518.0" y2="354.0" stroke="#657487" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="5 5"/>
