@@ -1,3 +1,4 @@
 # Vendored third-party code and licences must keep their original bytes on every platform.
 skills/draw-nature-figures/scripts/_vendor/** -text
 third_party/licenses/** -text
+skills/draw-nature-figures/assets/kdense/** -text
