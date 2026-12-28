@@ -51,6 +51,8 @@ jobs:
         run: python -B tests/regression/figure_r2_checks.py skills/draw-nature-figures --out audit_r2_data
       - name: R4 data-semantics checks (identifier text, multi-group keys, flag semantics, marker alignment)
         run: python -B tests/regression/figure_r3_checks.py skills/draw-nature-figures --out audit_r3_data
+      - name: R5 bioinformatics plots (synthetic data only)
+        run: python -B tests/regression/test_bio_plot.py
       - name: Full example reproduction
         run: python -B examples/r1/run_all.py --out audit_r1_examples
       - name: Repository worktree stays clean after reproduction

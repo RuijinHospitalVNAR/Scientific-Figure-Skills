@@ -2,7 +2,17 @@
 
 专业科研绘图集成平台：Nature 风格科研示意图、机制图、多面板组图，以及按实验设计选图的数据图（剂量-反应、配对前后、排序计数）。底层通用能力优先复用成熟开源生态，开发精力集中在生物医学专业性、科研表达准确性与个人视觉风格。
 
-> 当前状态：`main` 包含 **v2.0-R3**（PR #47 已合并）。**v2.0-R4 返修**基于第四轮独立复审进行中（分支 `r4/v2.0-R4`）：标识文本保真、多分组键、命中字段语义、计数列选择与图面标识对齐。未经审核的候选功能不会作为正式版本发布。
+> 稳定基线为 v2.0-R4（PR #56）。R5 候选版加入生信可视化，合并前须通过双平台 CI 和独立审核。
+
+## 生信可视化
+
+输入已计算的结果表，支持森林图、NES 富集图、跨研究证据矩阵、火山图、UMAP、单细胞 DotPlot、空间坐标图和候选排序图。保留原始标识、来源行、阈值及缺失状态。详情见[数据格式与使用说明](skills/draw-nature-figures/references/bioinformatics.md)和[验证报告](docs/development/REPORT-R5.md)。
+
+```sh
+python -B skills/draw-nature-figures/scripts/bio_plot.py examples/r5/layout.json --synthetic --out bio_run
+```
+
+输出 SVG、PDF、PNG、summary.json 和 qa.json。请使用新的输出目录。真实数据将 `--synthetic` 换为 `--source "来源及比较方向"`。原始测序分析、差异检验和降维应在上游完成。
 
 ## 目录
 
@@ -35,6 +45,7 @@ python -B tests/benchmark/nature_figure_benchmark.py --out bench_run --baseline 
 python -B tests/regression/figure_v20_regression.py skills/draw-nature-figures --out regress_run
 python -B tests/regression/test_plot_controls.py plot_run
 python -B tests/regression/verify_qa_extended.py qa_ext_run   # 需要 Inkscape
+python -B tests/regression/test_bio_plot.py
 python tools/check_third_party.py
 ```
 

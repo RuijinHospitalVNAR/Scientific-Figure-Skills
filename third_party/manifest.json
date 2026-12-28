@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-23",
+  "updated": "2026-12-28",
   "policy": "AGENTS.md section 3: open-source first, modular reuse; only actually tested modules may be marked included.",
   "entries": [
     {
@@ -72,9 +72,9 @@
       "version_or_commit": "43098ddb9e6a6d142218540c114f9ed38922fc42",
       "license": "MIT",
       "copyright": "Copyright 2026 Haojae",
-      "status": "pending-verification",
+      "status": "reference-only",
       "local_path": null,
-      "verification": "v2.0 minimal trial only; R1 re-trial not completed",
+      "verification": "R5: scripts/check_figure.py passed the 450 dpi PNG. A possible unembedded font warning on the PDF was contradicted by pdffonts (embedded CID TrueType).",
       "notes": "No code copied."
     },
     {
@@ -83,21 +83,31 @@
       "version_or_commit": "4217bb582bef89b8e03fd56059842cd479d778a9",
       "license": "MIT",
       "copyright": "See upstream LICENSE",
-      "status": "pending-verification",
+      "status": "reference-only",
       "local_path": null,
-      "verification": "Source acquired; minimal trial not executed",
-      "notes": "Evaluate against compose_svg.py before any inclusion."
+      "verification": "R5: figure_compositor/compose_figure.py produced native PDF and SVG from two synthetic PDF panels in a 1x2 grid.",
+      "notes": "No code copied. Retain the existing SVG composition workflow for editable named groups."
     },
     {
       "name": "Scientific Visualization (K-Dense scientific-agent-skills)",
       "source": "https://github.com/K-Dense-AI/scientific-agent-skills",
       "version_or_commit": "e4e38c16181e688f379e7fbe287a9fae882b447d",
       "license": "MIT",
-      "copyright": "See upstream LICENSE",
-      "status": "pending-verification",
-      "local_path": null,
-      "verification": "Data-plotting rules adopted; style assets not trialled against the personal Nature palette",
-      "notes": "No code copied."
+      "copyright": "Copyright (c) 2025 K-Dense Inc.",
+      "status": "included",
+      "local_path": "skills/draw-nature-figures/assets/kdense",
+      "verification": "R5: Matplotlib 3.10.8 loaded the preset for eight synthetic plot types, SVG editable text, PNG and PDF export. See docs/development/REPORT-R5.md.",
+      "notes": "Only skills/scientific-visualization/assets/nature.mplstyle and repository LICENSE.md. Runtime overrides in bio_plot.py.",
+      "files": [
+        {
+          "path": "skills/draw-nature-figures/assets/kdense/LICENSE.md",
+          "sha256": "0207337e5ae2b28c15c647054fafaddafb159be533f9723825d7a5aa2610f21d"
+        },
+        {
+          "path": "skills/draw-nature-figures/assets/kdense/nature.mplstyle",
+          "sha256": "f37a361cdda8846da0794fd879cc8173402094f110239d57e0227fdd8299a4f6"
+        }
+      ]
     },
     {
       "name": "Scientific SVG Redraw",

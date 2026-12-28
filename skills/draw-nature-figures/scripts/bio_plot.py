@@ -1,0 +1,377 @@
+"""Plot precomputed bioinformatics results. See references/bioinformatics.md."""
+import argparse
+import csv
+import hashlib
+import io
+import json
+import math
+import os
+from pathlib import Path
+import shlex
+import subprocess
+import sys
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+# Identifier columns, quantitative columns. Identifiers never pass through NA inference.
+SCHEMAS = {
+    "forest": ("label", "effect low high"),
+    "enrichment": ("label", "nes q"),
+    "evidence": ("gene study", "effect q"),
+    "volcano": ("gene", "log2fc q"),
+    "umap": ("id group", "x y"),
+    "spatial": ("id", "x y value"),
+    "dot": ("gene group", "pct mean"),
+    "rank": ("label", "score"),
+}
+OPTION = {"forest": {"reference"}, "spatial": {"invert_y"}, "volcano": {"fc_cutoff"}}
+MISSING = {"", "NA", "N/A", "ND"}
+PALETTE = ["#527FA2", "#BA672E", "#40847D", "#7C6BA3", "#A3516D", "#657487", "#95812D", "#42705B"]
+INK = "#223245"
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def unique(pairs):
+    obj = {}
+    for k, v in pairs:
+        require(k not in obj, f"duplicate option {k}")
+        obj[k] = v
+    return obj
+
+
+def number(value, field):
+    require(type(value) in (str, int, float), f"invalid {field}")
+    x = float(value)
+    require(math.isfinite(x), f"nonfinite {field}")
+    return x
+
+
+def labels(rows, key):
+    return list(dict.fromkeys(row[key] for row in rows))
+
+
+def read_panel(spec, base):
+    require(isinstance(spec, dict), "expected a panel object")
+    kind = spec["kind"]
+    ids, values = SCHEMAS[kind]
+    allowed = {"kind", "title", "file", "unit"} | OPTION.get(kind, set())
+    if "q" in values.split():
+        allowed.add("alpha")
+    require(not set(spec) - allowed, f"{kind}: invalid option {set(spec) - allowed}")
+    for key in ("title", "file", "unit"):
+        require(isinstance(spec.get(key, "-"), str) and spec.get(key, "-").strip(), f"invalid {key}")
+    require("title" in spec and "file" in spec, "each panel needs title and file")
+    p = dict(spec)
+    p.setdefault("unit", "unspecified")
+    if "alpha" in allowed:
+        p["alpha"] = number(p.get("alpha", 0.05), "alpha")
+        require(0 < p["alpha"] <= 1, "alpha outside (0,1]")
+    if kind == "forest":
+        p["reference"] = number(p.get("reference", 0), "reference")
+    if kind == "spatial":
+        require(type(p.setdefault("invert_y", False)) is bool, "invert_y must be boolean")
+    if kind == "volcano":
+        p["fc_cutoff"] = number(p.get("fc_cutoff", 0), "fc_cutoff")
+        require(p["fc_cutoff"] >= 0, "negative fc_cutoff")
+    file = base / p["file"]
+    require(file.suffix.lower() in (".csv", ".tsv"), "use CSV or TSV")
+    raw = file.read_bytes()
+    reader = csv.reader(io.StringIO(raw.decode("utf-8-sig"), newline=""),
+                        delimiter="\t" if file.suffix.lower() == ".tsv" else ",", strict=True)
+    head = [s.strip() for s in next(reader, [])]
+    require(head and all(head) and len(head) == len(set(head)), f"{file}: missing or duplicate header")
+    keys = ids.split()
+    if kind in ("forest", "enrichment") and "series" in head:
+        keys.append("series")
+    expected = set(keys + values.split())
+    if kind == "evidence":
+        flags = [s for s in head if s.startswith("set:")]
+        require(all(s[4:].strip() for s in flags), "empty set name")
+        expected.update(flags)
+        p["sets"] = flags
+        p["membership"] = {}
+    require(expected == set(head), f"{kind}: check columns {expected ^ set(head)}")
+    seen, rows = set(), []
+    for fields in reader:
+        line = reader.line_num
+        where = f"{file.name}:{line}"
+        require(len(head) == len(fields), f"{where}: wrong column count")
+        item = dict(zip(head, (x.strip() for x in fields)))
+        key = tuple(item[k] for k in keys if k != "group" or kind != "umap")
+        require(all(item[k] for k in keys), f"{where}: empty identifier")
+        require(key not in seen, f"{where}: duplicate {key}")
+        seen.add(key)
+        item["line"] = line
+        absent = []
+        for k in values.split():
+            v = item[k]
+            if kind == "evidence" and v in MISSING:
+                absent.append(v)
+                item[k] = None
+            else:
+                try:
+                    item[k] = number(v, k)
+                except ValueError as exc:
+                    raise ValueError(f"{where}: invalid {k} ({v})") from exc
+        if item.get("q") is not None:
+            require(0 <= item["q"] <= 1, f"{where}: q outside [0,1]")
+            item["significant"] = item["q"] < p["alpha"]
+        if kind == "forest":
+            require(item["low"] <= item["effect"] <= item["high"], f"{where}: invalid interval")
+        if kind == "dot":
+            require(0 <= item["pct"] <= 100, f"{where}: pct outside [0,100]")
+        if kind == "evidence":
+            membership = [item.pop(k) for k in flags]
+            require(all(v in ("0", "1") for v in membership), f"{where}: use 0/1 for set flags")
+            require(p["membership"].setdefault(item["gene"], membership) == membership,
+                    f"{where}: inconsistent set membership")
+            if absent:
+                item["state"] = "ND" if "ND" in absent else "missing"
+                item["significant"] = None
+            elif item["effect"] == 0:
+                item["state"] = "zero"
+            elif item["significant"]:
+                item["state"] = "up" if item["effect"] > 0 else "down"
+            else:
+                item["state"] = "ns"
+        rows.append(item)
+    require(rows, f"{file}: no rows")
+    if kind in ("evidence", "dot"):
+        p["absent_cells"] = len(labels(rows, keys[0])) * len(labels(rows, keys[1])) - len(rows)
+    if kind == "rank":
+        p["order"] = [r["label"] for r in sorted(rows, key=lambda r: -r["score"])]
+    if kind == "volcano":
+        p["zero_q_count"] = sum(r["q"] == 0 for r in rows)
+        p["zero_q_height"] = max((-math.log10(r["q"]) for r in rows if r["q"]),
+                                 default=0)
+        p["zero_q_height"] = max(p["zero_q_height"], -math.log10(p["alpha"])) + 1
+    for k in ("series", "group") if kind != "dot" else ():
+        if k in head:
+            require(len(labels(rows, k)) <= len(PALETTE), f"split into panels with <=8 {k} levels")
+    p.update(rows=rows, sha256=sha(raw), excluded=[])
+    return p
+
+
+def estimates(ax, p):
+    rows, kind = p["rows"], p["kind"]
+    order = p.get("order", labels(rows, "label"))
+    series = labels(rows, "series") if "series" in rows[0] else [""]
+    ref = p.get("reference", 0)
+    ax.axvline(ref, lw=.7, ls="--", color="#90A4B4")
+    ax.grid(axis="x", color="#E6EBEF", lw=.4)
+    seen = set()
+    for r in rows:
+        j = series.index(r.get("series", ""))
+        c = PALETTE[j]
+        y = order.index(r["label"]) + .78 * ((j+.5) / len(series) - .5)
+        v = r[{"forest": "effect", "enrichment": "nes", "rank": "score"}[kind]]
+        if kind == "forest":
+            ax.hlines(y, r["low"], r["high"], colors=c, lw=1)
+            ax.plot([r["low"], r["high"]], [y, y], "|", ms=4, color=c)
+        else:
+            ax.hlines(y, 0, v, colors=c, alpha=.5, lw=1.3)
+        ax.plot(v, y, marker="os^DvP<X"[j], ms=4, color=c, ls="none",
+                mfc=c if r.get("significant", True) else "white",
+                label=series[j] if j not in seen else None)
+        seen.add(j)
+    ax.set_yticks(range(len(order)), order)
+    ax.set_ylim(len(order)-.5, -.5)
+    ax.set_xlabel(("NES   (filled if q < %g)" % p["alpha"]) if kind == "enrichment" else p["unit"])
+    if series != [""]:
+        ax.legend(loc="upper left", bbox_to_anchor=(0, -.19), ncol=min(3, len(series)), borderaxespad=0)
+
+
+def matrix(ax, p):
+    from matplotlib.patches import Rectangle
+    rows = p["rows"]
+    is_dot = p["kind"] == "dot"
+    field = "group" if is_dot else "study"
+    xs, ys = labels(rows, field), labels(rows, "gene")
+    x, y = [xs.index(r[field]) for r in rows], [ys.index(r["gene"]) for r in rows]
+    ticks = xs + [k[4:] for k in p.get("sets", [])]
+    ax.set_xticks(range(len(ticks)), ticks, rotation=70 if len(ticks) > 7 else 35, ha="right", rotation_mode="anchor")
+    ax.set_yticks(range(len(ys)), ys)
+    ax.set(xlim=(-.5, len(ticks)-.5), ylim=(len(ys)-.5, -.5))
+    ax.tick_params(length=0)
+    ax.spines[:].set_visible(False)
+    if is_dot:
+        zeros = [(a, b) for a, b, r in zip(x, y, rows) if r["pct"] == 0]
+        if zeros:
+            zx, zy = zip(*zeros)
+            ax.scatter(zx, zy, s=18, marker="+", color="#657487", lw=.7)
+        sc = ax.scatter(x, y, s=[.95*r["pct"] for r in rows],
+                        c=[r["mean"] for r in rows], cmap="viridis", linewidths=0)
+        ax.figure.colorbar(sc, ax=ax, shrink=.65, label=p["unit"]).solids.set_rasterized(False)
+        from matplotlib.lines import Line2D
+        handles = [Line2D([], [], marker="o", ls="none", color="#657487", mew=0,
+                          ms=math.sqrt(.95*n), label=f"{n}%") for n in (10, 50, 100)]
+        ax.legend(handles=handles, loc="lower center", bbox_to_anchor=(.5, 1),
+                  ncol=3, columnspacing=.9, borderaxespad=0, handletextpad=.25)
+        ax.set_xlabel("Area = % expressing\n+ = 0%   ·   blank = absent")
+        return
+    colors = {"down": PALETTE[0], "up": PALETTE[1], "ns": "#EAF0F5", "zero": "#EAF0F5"}
+    for a, b, r in zip(x, y, rows):
+        state = r["state"]
+        ax.add_patch(Rectangle((a-.485, b-.47), .97, .94, fc=colors.get(state, "white"), ec="none"))
+        symbol = {"missing": "–", "ND": "ND", "zero": "0"}.get(state)
+        if not symbol:
+            symbol = "↑" if r["effect"] > 0 else "↓"
+        ax.text(a, b, symbol, va="center", ha="center",
+                color="white" if state in ("down", "up") else INK)
+    if p["sets"]:
+        ax.axvline(len(xs)-.5, color="#B8C6D2", lw=.6)
+        for j, gene in enumerate(ys):
+            for i, bit in enumerate(p["membership"][gene]):
+                ax.plot(len(xs)+i, j, "o", ms=4, mew=.65, mec=PALETTE[2],
+                        mfc=PALETTE[2] if bit == "1" else "white")
+    ax.set_xlabel(f"Blue / orange if q < {p['alpha']:g}   ·   grey otherwise\n"
+                  "– missing   ·   ND undetected   ·   blank absent"
+                  + ("\nFilled = in set   ·   open = outside set" if p["sets"] else ""))
+
+
+def scatter(ax, p):
+    rows, kind = p["rows"], p["kind"]
+    def col(key):
+        return [r[key] for r in rows]
+    style = dict(s=7 if len(rows) < 1000 else 2, lw=0, rasterized=len(rows) > 2000)
+    p["rasterized_points"] = style["rasterized"]
+    if kind == "volcano":
+        cutoff = p["fc_cutoff"]
+        ax.axhline(-math.log10(p["alpha"]), color="#657487", ls="--", lw=.6)
+        for x in sorted({-cutoff, cutoff}):
+            ax.axvline(x, color="#657487", lw=.6, ls=":")
+        for zero in (False, True):
+            group = [r for r in rows if (r["q"] == 0) == zero]
+            if not group:
+                continue
+            colors = [PALETTE[int(r["log2fc"] > 0)] if r["significant"] and
+                      abs(r["log2fc"]) > cutoff else "#A4AFBB" for r in group]
+            ax.scatter([r["log2fc"] for r in group],
+                       [p["zero_q_height"] if zero else -math.log10(r["q"]) for r in group],
+                       c=colors, marker="^" if zero else "o", **style)
+        ax.set(xlabel="log2 fold change" + ("   (triangle = q reported as 0)" if p["zero_q_count"] else ""),
+               ylabel="−log10 q")
+    elif kind == "umap":
+        for i, g in enumerate(labels(rows, "group")):
+            subset = [r for r in rows if r["group"] == g]
+            ax.scatter([r["x"] for r in subset], [r["y"] for r in subset],
+                       color=PALETTE[i], label=g, **style)
+        ax.set(xlabel="UMAP 1", ylabel="UMAP 2", aspect="equal")
+        ax.legend(loc="center left", bbox_to_anchor=(1, .5))
+    else:
+        sc = ax.scatter(col("x"), col("y"), c=col("value"), cmap="viridis", **style)
+        ax.figure.colorbar(sc, ax=ax, label=p["unit"], shrink=.7).solids.set_rasterized(False)
+        ax.set(xlabel="x", ylabel="y", aspect="equal")
+        if p["invert_y"]:
+            ax.invert_yaxis()
+
+
+def draw(panels, columns, source, dest):
+    import matplotlib as mpl
+    mpl.use("Agg")
+    import matplotlib.pyplot as plt
+    import warnings
+    style = HERE.parent / "assets/kdense/nature.mplstyle"
+    opts = {"text.parse_math": False, "text.usetex": False, "axes.titleweight": "bold",
+            "axes.titlesize": 9, "axes.edgecolor": INK, "text.color": INK, "axes.labelcolor": INK,
+            "font.sans-serif": ["DejaVu Sans", "Noto Sans CJK SC", "Microsoft YaHei"],
+            "svg.hashsalt": "bio-r5", "savefig.dpi": 360}
+    nrow = math.ceil(len(panels) / columns)
+    heights = [2.6] * nrow
+    for i, p in enumerate(panels):
+        rows = p["rows"]
+        n = len(labels(rows, "gene")) if p["kind"] in ("dot", "evidence") else (
+            len(rows) if "label" in rows[0] else 0)
+        heights[i//columns] = max(heights[i//columns], 1.4 + (.17 if "label" in rows[0] else .215)*n)
+    with plt.style.context([str(style), opts]), warnings.catch_warnings(record=True) as ws:
+        warnings.simplefilter("always", UserWarning)
+        fig, axes = plt.subplots(nrow, columns, squeeze=False, layout="constrained",
+                                 figsize=(7.1, sum(heights)+.32), gridspec_kw={"height_ratios": heights})
+        for i, ax in enumerate(axes.flat):
+            if i >= len(panels):
+                ax.remove()
+                continue
+            p = panels[i]
+            ax.set_gid(f"panel-{i+1}-{p['kind']}")
+            ax.set_title((chr(97+i)+"   " if len(panels)>1 else "") + p["title"], loc="left", pad=21 if p["kind"] == "dot" else 9)
+            if p["kind"] in ("forest", "rank", "enrichment"):
+                estimates(ax, p)
+            elif p["kind"] in ("dot", "evidence"):
+                matrix(ax, p)
+            else:
+                scatter(ax, p)
+        fig.get_layout_engine().set(w_pad=.085, h_pad=.085)
+        fig.supxlabel(source, fontsize=6.5, color="#657487")
+        for ext in ("svg", "pdf", "png"):
+            fig.savefig(dest / ("figure." + ext))
+        plt.close(fig)
+        return sorted(set(str(w.message) for w in ws if issubclass(w.category, UserWarning)))
+
+
+def execute(args):
+    out = args.out.resolve()
+    require(not out.exists(), f"output already exists: {out}")
+    raw = args.spec.read_bytes()
+    cfg = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique)
+    require(isinstance(cfg, dict) and set(cfg) <= {"panels", "columns"}, "unknown layout setting")
+    items = cfg["panels"]
+    require(isinstance(items, list) and 1 <= len(items) <= 8, "provide 1–8 panels")
+    cols = cfg.get("columns", min(2, len(items)))
+    require(type(cols) is int and 1 <= cols <= min(2, len(items)), "invalid columns")
+    panels = [read_panel(p, args.spec.parent) for p in items]
+    source = "Synthetic data" if args.synthetic else args.source.strip()
+    require(source, "provide a source")
+    command = [sys.executable, str(Path(__file__).resolve()), str(args.spec.resolve()),
+               "--out", str(out.with_name(out.name + "-replay"))]
+    command += ["--synthetic"] if args.synthetic else ["--source", source]
+    report = dict(version="R5", source=source, synthetic=args.synthetic, spec_sha256=sha(raw),
+                  columns=cols, panels=panels, reproduce_argv=command,
+                  reproduce=subprocess.list2cmdline(command) if os.name == "nt" else shlex.join(command))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+        dest = Path(tmp) / "result"
+        dest.mkdir()
+        report["render_warnings"] = draw(panels, cols, source, dest)
+        qa = [sys.executable, "-B", str(HERE / "qa_svg.py"), "figure.svg", "--json"]
+        if any(p.get("rasterized_points") for p in panels):
+            qa.append("--allow-raster")
+        run = subprocess.run(qa, capture_output=True, encoding="utf-8", cwd=dest,
+                             env={**os.environ, "PYTHONIOENCODING": "utf-8"}, timeout=180)
+        (dest / "qa.json").write_text(run.stdout, encoding="utf-8")
+        report["qa"] = json.loads(run.stdout).get("summary", {})
+        bad = run.returncode or report["qa"].get("errors", 1) or report["render_warnings"]
+        report["status"] = "draft" if bad else "ok"
+        (dest / "summary.json").write_text(json.dumps(report, ensure_ascii=False, indent=2,
+                                                       allow_nan=False), encoding="utf-8")
+        require(not out.exists(), "output directory appeared during rendering")
+        dest.rename(out)
+    print(json.dumps(dict(status=report["status"], output=str(out), qa=report["qa"],
+                          warnings=report["render_warnings"])))
+    return int(bool(bad))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("spec", type=Path, help="JSON layout with panels and relative CSV/TSV files")
+    parser.add_argument("--out", required=True, type=Path, help="new output folder")
+    src = parser.add_mutually_exclusive_group(required=True)
+    src.add_argument("--source")
+    src.add_argument("--synthetic", action="store_true")
+    try:
+        return execute(parser.parse_args())
+    except (KeyError, TypeError, ValueError, OSError, csv.Error, OverflowError,
+            subprocess.SubprocessError, ImportError) as exc:
+        print(json.dumps(dict(status="invalid", error=str(exc))))
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
