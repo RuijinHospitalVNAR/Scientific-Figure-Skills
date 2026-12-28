@@ -1,6 +1,6 @@
-# Third-Party Notices（v2.0-R1）
+# Third-Party Notices（v2.0-R5）
 
-本技能包含以下第三方代码/数据，全部为"通过实际测试后纳入"的可追溯依赖（来源、版本、许可证见 `EXTERNAL-SOURCES.md` 与 `bench/r1/survey/MODULE-SURVEY.md`）。
+本包使用的第三方代码和样式随附各自的许可证。其余外部工具按需调用。
 
 ## 1. svgelements
 
@@ -52,4 +52,8 @@
 ## 4. 明确不纳入
 
 - Scientific-Svg-Redraw（无许可证文件）：仅文档层面参考其 Illustrator 风险清单语义，未复制任何代码。
-- figure-compositor（MIT）、SciPilot（MIT）、K-Dense scientific-visualization（MIT）：待完成最小实跑验证（MODULE-SURVEY.md §3.4），验证通过并复测前不纳入。
+- figure-compositor 与 SciPilot 已完成最小实跑，仅作为参考，未分发代码。
+
+## 5. K-Dense scientific-visualization
+
+复用 [nature.mplstyle](https://github.com/K-Dense-AI/scientific-agent-skills/blob/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/scientific-visualization/assets/nature.mplstyle)。Copyright (c) 2025 K-Dense Inc. [完整 MIT 许可](assets/kdense/LICENSE.md) 随样式分发。绘图时局部调整字体、尺寸、配色与导出分辨率。该样式不代表期刊已审核或认可。
