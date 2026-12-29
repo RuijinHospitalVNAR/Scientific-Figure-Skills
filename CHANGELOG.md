@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### R5/R6 独立审核返修（#59、#60） · 2026-12-29
+
+- **修复 #59（R5-01）**：`evidence` 面板中 `effect` 与 `q` 仅单侧为 `""`/`NA`/`N/A`/`ND` 时不再静默隐藏另一侧有效数值，改为 exit 2（`status="invalid"`）并指明文件、行号与两列取值；双侧同时缺失（`NA,NA`、`ND,ND`、`ND,`、`,`）及正常数值继续按既有规则通过。
+- **修复 #60（R6-01）**：`network` 面板默认强制无向配对唯一性（反向重复 `A→B` / `B→A` 返回 exit 2 并指明重复行）与两层节点标识互斥（`source` 归属 `layers[0]`、`target` 归属 `layers[1]`，禁止跨列同名串层及未声明 `source == target`）；若配对双组学表有意共享裸基因名（如 `examples/r6/layout.json`），需显式声明 `"shared_feature_ids": true`。同步更新 `references/bioinformatics.md` 与 `test_bio_plot.py` / `test_bio_r6.py` 回归测试。
+
 ### P2 科研示意图组件库与 `nature_svg.py` 生物医学图元扩展 · 2026-12-29
 
 - **扩展 `scripts/nature_svg.py`**：新增 `ellipse`、`polygon`、`polyline`、`curved_arrow`、`orthogonal_arrow`、`inhibitory_arrow`（均携带 `data-tip`、`data-qa-arrow="1"` 与可选 `data-target` 元数据）、`badge`（自动测宽 + `data-container`）、`callout`、`multiline_text` 与延迟加载的 `fig.bio` 访问器，100% 保持原 API 向后兼容。

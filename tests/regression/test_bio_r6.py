@@ -86,11 +86,28 @@ class R6(unittest.TestCase):
             ("upset", "id,set:A,set:B\nX,1,1\nX,0,0", {}),
             ("network", "source,target,r,q\nX,Y,1.2,0.4", {"layers":["A","B"]}),
             ("network", "source,target,r,q\nX,Y,0.9,0.4", {}),
+            ("network", "source,target,r,q\nRNA1,Prot1,0.8,0.01\nProt1,RNA1,0.8,0.01", {"layers":["RNA","Protein"]}),
+            ("network", "source,target,r,q\nRNA1,Prot1,0.8,0.01\nProt1,RNA2,0.5,0.02", {"layers":["RNA","Protein"]}),
+            ("network", "source,target,r,q\nRNA2,RNA2,1.0,0.001", {"layers":["RNA","Protein"]}),
+            ("network", "source,target,r,q\nRNA1,Prot1,0.8,0.01", {"layers":["RNA","Protein"], "shared_feature_ids": "yes"}),
             ("communication", "sender,receiver,ligand,receptor,score,q\nA,B,L,R,-1,0.1", {}),
             ("communication", "sender,receiver,ligand,receptor,score,q\nA,B,L,R,1,1.1", {}),
         ]:
             with self.subTest(kind=kind, data=data):
                 self.run_cli(self.panel(kind, data, **options))
+
+    def test_network_layer_prefixed_valid(self):
+        """R6-01 (#60): disjoint two-layer IDs (incl. layer-prefixed same-name molecules and ns edges) succeed."""
+        csv_data = (
+            "source,target,r,q\n"
+            "RNA:TP53,Prot:TP53,0.85,0.002\n"
+            "RNA:TP53,Prot:MDM2,-0.62,0.01\n"
+            "RNA:MDM2,Prot:TP53,0.24,0.35"
+        )
+        net, = self.run_cli(self.panel("network", csv_data, layers=["RNA", "Protein"]), True)
+        self.assertEqual(net["left"], ["RNA:TP53", "RNA:MDM2"])
+        self.assertEqual(net["right"], ["Prot:TP53", "Prot:MDM2"])
+        self.assertEqual([r["significant"] for r in net["rows"]], [True, True, False])
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@
     {"kind":"pca","file":"pca.csv","title":"Sample scores","variance":[48.2,23.7]},
     {"kind":"gsea","file":"gsea.csv","title":"Enrichment along the ranking"},
     {"kind":"upset","file":"upset.csv","title":"Exact set intersections"},
-    {"kind":"network","file":"network.csv","title":"Multi-omics associations","layers":["RNA","Protein"]},
+    {"kind":"network","file":"network.csv","title":"Multi-omics associations","layers":["RNA","Protein"],"shared_feature_ids":true},
     {"kind":"communication","file":"communication.csv","title":"Inferred cell communication","unit":"Model score"}
   ]
 }
