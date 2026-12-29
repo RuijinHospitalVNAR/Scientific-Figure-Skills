@@ -50,3 +50,17 @@ For algorithm names, use a clear name and one short description by default. Do n
 ## Edit behavior
 
 Treat user-approved style as a constraint. Apply narrow edits to colors, labels, topology or a selected panel. Retain source IDs and real text when practical. Keep the current source of truth and preserve the existing deliverable identity when updating a file.
+
+## Journal planning presets (`scripts/journal_presets.py`)
+
+When preparing figures for a specific venue, use `--journal` on `bio_plot.py`, `plot_data.py`, `compose_svg.py`, `qa_svg.py` or `Figure.from_journal(...)` in `nature_svg.py`. Widths and typography targets come from dated planning snapshots (vendored K-Dense `publisher_profiles.json` + Research Skills `validate_fonts.py`) and do **not** certify submission compliance — verify the target journal's current instructions before final upload.
+
+| Preset | Single / 1.5 / Full width (mm) | Panel labels | Min font check | Default palette |
+| --- | --- | --- | --- | --- |
+| `personal` (default) | 90 / 135 / 180.34 | `a, b, c` (lower bold) | 5 pt | `personal` |
+| `nature` | 89 / 120–136 / 183 (max H 247) | `a, b, c` (8 pt lower bold) | 5 pt | `personal` |
+| `science` | 57 / 121 / 184 | `A, B, C` (upper bold) | 6 pt | `okabe_ito_on_white` |
+| `cell` | 85 / 114 / 174 (rec max H 200) | `A, B, C` (upper bold) | 6 pt | `tol_muted` |
+| `pnas` | 87 / 114 / 178 (max H 228.6) | `a, b, c` (lower bold) | 6 pt | `okabe_ito_on_white` |
+
+Run `python scripts/journal_presets.py --audit-palette <name>` or `qa_svg.py --audit-accessibility` to inspect WCAG 2.2 background contrast and CIE L* grayscale separation; always pair color with markers, line styles or direct labels.

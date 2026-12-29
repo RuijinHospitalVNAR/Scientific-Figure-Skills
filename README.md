@@ -2,7 +2,17 @@
 
 专业科研绘图集成平台：Nature 风格科研示意图、机制图、多面板组图，以及按实验设计选图的数据图（剂量-反应、配对前后、排序计数）。底层通用能力优先复用成熟开源生态，开发精力集中在生物医学专业性、科研表达准确性与个人视觉风格。
 
-> 稳定基线为 v2.0-R4（PR #56）。R6 基于 R5 候选版（PR #57）扩展。两个版本均需完成独立审核后才能合并。
+> `main` 当前包含 v2.0-R4（PR #56）、R5（PR #57）与 R6（PR #58）；R5/R6 后续独立审核与 P0 多期刊规格统一在分支 `feat/p0-journal-presets` 推进（详见 [R7 开源重调研报告](docs/development/MODULE-SURVEY-R7.md)）。
+
+## 多期刊规划预设与统一调色板 · P0
+
+复用 K-Dense `scientific-visualization`（MIT，`cf1d86a1`）的 `publisher_profiles.json`、`color_palettes.py`、`palette_audit.py`、`style_presets.py` 与 Research Skills `validate_fonts.py`（BSD-3-Clause），通过 `scripts/journal_presets.py` 统一支持 `personal`、`nature`、`science`、`cell`、`pnas` 规划预设（栏宽 mm、面板标签大小写 `a,b` / `A,B`、最小字号校验、色盲友好配色与 WCAG 2.2 / CIE L\* 灰度可区分度审计）。各期刊参数基于带日期的官方页面快照，仅作规划起点，不构成期刊官方合规认证。
+
+```sh
+python -B skills/draw-nature-figures/scripts/journal_presets.py --list
+python -B skills/draw-nature-figures/scripts/bio_plot.py examples/r5/layout.json --journal cell --synthetic --out cell_run
+python -B skills/draw-nature-figures/scripts/qa_svg.py FIGURE.svg --journal science --check-palette --audit-accessibility --json
+```
 
 ## 生信可视化 · 14 类图
 
@@ -51,6 +61,7 @@ python -B tests/regression/test_plot_controls.py plot_run
 python -B tests/regression/verify_qa_extended.py qa_ext_run   # 需要 Inkscape
 python -B tests/regression/test_bio_plot.py
 python -B tests/regression/test_bio_r6.py
+python -B tests/regression/test_p0_journal_presets.py
 python tools/check_third_party.py
 ```
 

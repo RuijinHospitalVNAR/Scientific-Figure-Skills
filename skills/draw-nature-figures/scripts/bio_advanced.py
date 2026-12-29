@@ -11,7 +11,11 @@ SCHEMAS = {
     "communication": ("sender receiver ligand receptor", "score q"),
 }
 OPTIONS = {"heatmap": {"cluster", "center", "annotate"}, "pca": {"variance"}, "network": {"layers"}}
-BLUE, ORANGE, TEAL, LIGHT, MUTED = "#416F95", "#BA602B", "#337F77", "#E6EDF2", "#61778B"
+try:
+    from journal_presets import PERSONAL_BIO_ACCENTS as _ACC
+    BLUE, ORANGE, TEAL, LIGHT, MUTED = _ACC["blue"], _ACC["orange"], _ACC["teal"], _ACC["light"], _ACC["muted"]
+except ImportError:  # pragma: no cover
+    BLUE, ORANGE, TEAL, LIGHT, MUTED = "#416F95", "#BA602B", "#337F77", "#E6EDF2", "#61778B"
 
 
 def check(ok, msg):

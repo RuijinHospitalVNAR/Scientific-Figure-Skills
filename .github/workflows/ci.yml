@@ -55,6 +55,8 @@ jobs:
         run: python -B tests/regression/test_bio_plot.py
       - name: R6 advanced panels and scientific input validation
         run: python -B tests/regression/test_bio_r6.py
+      - name: P0 multi-journal presets, unified palettes and accessibility QA
+        run: python -B tests/regression/test_p0_journal_presets.py
       - name: Full example reproduction
         run: python -B examples/r1/run_all.py --out audit_r1_examples
       - name: Repository worktree stays clean after reproduction

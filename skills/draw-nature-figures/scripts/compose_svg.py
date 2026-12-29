@@ -452,20 +452,42 @@ def main():
     parser.add_argument("--panels", type=Path, nargs="+", required=True)
     parser.add_argument("--labels", nargs="+", default=None)
     parser.add_argument("--titles", nargs="*", default=None)
-    parser.add_argument("--width-mm", type=float, default=180)
+    parser.add_argument("--journal", default=None, choices=["personal", "nature", "science", "cell", "pnas"],
+                        help="optional journal preset (sets default width, label case and label size when not explicitly given)")
+    parser.add_argument("--column", default="full", choices=["single", "one-and-half", "double", "full"],
+                        help="column width preset used with --journal when --width-mm is omitted (default: full)")
+    parser.add_argument("--width-mm", type=float, default=None)
     parser.add_argument("--gutter-mm", type=float, default=4)
     parser.add_argument("--margin-mm", type=float, default=2)
     parser.add_argument("--relative-widths", type=float, nargs="+", default=None)
     parser.add_argument("--equal-height", action="store_true", help="share one panel height; widths follow aspect ratios")
-    parser.add_argument("--label-mm", type=float, default=3.5)
-    parser.add_argument("--title-mm", type=float, default=2.8)
+    parser.add_argument("--label-mm", type=float, default=None)
+    parser.add_argument("--title-mm", type=float, default=None)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--name", default="composite")
     parser.add_argument("--export", nargs="*", default=["pdf", "png"], choices=["pdf", "png"])
     parser.add_argument("--png-width", type=int, default=2400)
     args = parser.parse_args()
 
-    labels = args.labels or [chr(ord("a") + i) for i in range(len(args.panels))]
+    journal_spec = None
+    if args.journal:
+        import journal_presets as jp
+        journal_spec = jp.get_journal_spec(args.journal)
+        if args.width_mm is None:
+            args.width_mm = jp.resolve_width_mm(args.journal, args.column, default_column="full")
+        if args.label_mm is None:
+            args.label_mm = float(journal_spec["panel_label_mm"])
+        if args.title_mm is None:
+            args.title_mm = float(journal_spec["title_mm"])
+        labels = args.labels or [jp.panel_label_for(i, args.journal) for i in range(len(args.panels))]
+    else:
+        if args.width_mm is None:
+            args.width_mm = 180.0
+        if args.label_mm is None:
+            args.label_mm = 3.5
+        if args.title_mm is None:
+            args.title_mm = 2.8
+        labels = args.labels or [chr(ord("a") + i) for i in range(len(args.panels))]
     titles = list(args.titles) if args.titles is not None else []
     titles += [""] * (len(args.panels) - len(titles))
     relative = args.relative_widths or [1.0] * len(args.panels)

@@ -18,16 +18,25 @@ from pathlib import Path
 import math
 import shutil
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
 
-COLORS = {
-    "ink": "#223245", "muted": "#657487", "line": "#D8DFE7",
-    "blue": "#527FA2", "blue_light": "#DCE7EF",
-    "purple": "#7C6BA3", "purple_light": "#E8E2F0",
-    "teal": "#58948D", "teal_light": "#D9EBE6",
-    "orange": "#C99455", "orange_light": "#F2E5D6",
-    "slate": "#A4AFBB", "membrane": "#A7BAC8",
-}
+_SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
+try:
+    import journal_presets as _jp
+    COLORS = dict(_jp.PERSONAL_COLORS)
+except ImportError:  # pragma: no cover
+    _jp = None
+    COLORS = {
+        "ink": "#223245", "muted": "#657487", "line": "#D8DFE7",
+        "blue": "#527FA2", "blue_light": "#DCE7EF",
+        "purple": "#7C6BA3", "purple_light": "#E8E2F0",
+        "teal": "#58948D", "teal_light": "#D9EBE6",
+        "orange": "#C99455", "orange_light": "#F2E5D6",
+        "slate": "#A4AFBB", "membrane": "#A7BAC8",
+    }
 
 
 def find_inkscape():
@@ -62,15 +71,32 @@ def attrs(**values):
 
 
 class Figure:
-    def __init__(self, width, height, title, transparent=False):
+    def __init__(self, width, height, title, transparent=False, width_mm=None, height_mm=None, font_family=None):
         if width <= 0 or height <= 0:
             raise ValueError("Canvas dimensions must be positive")
         self.width, self.height, self.title = width, height, title
+        self.width_mm = width_mm
+        self.height_mm = height_mm
+        self.font_family = font_family or "Arial, Helvetica, sans-serif"
         self.elements = []
         self._ids = set()
         self._open_groups = 0
         if not transparent:
             self.rect(0, 0, width, height, fill="#FFFFFF")
+
+    @classmethod
+    def from_journal(cls, title, journal="nature", column="full", aspect=0.62,
+                     logical_width=1600, transparent=False):
+        """Create a Figure with explicit physical mm width/height matching a journal preset."""
+        if _jp is None:
+            raise RuntimeError("journal_presets module is required for Figure.from_journal")
+        spec = _jp.get_journal_spec(journal)
+        w_mm = _jp.resolve_width_mm(journal, column)
+        h_mm = round(w_mm * float(aspect), 3)
+        logical_height = round(logical_width * float(aspect), 3)
+        fonts = ", ".join(spec["font_sans_journal"] + ["sans-serif"])
+        return cls(logical_width, logical_height, title, transparent=transparent,
+                   width_mm=w_mm, height_mm=h_mm, font_family=fonts)
 
     def _unique_id(self, base):
         name, index = base, 2
@@ -240,10 +266,12 @@ class Figure:
             raise ValueError("Finish named groups before saving")
         destination=Path(destination)
         destination.parent.mkdir(parents=True,exist_ok=True)
-        content=(f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.width}" '
-                 f'height="{self.height}" viewBox="0 0 {self.width} {self.height}">\n'
+        w_attr = f"{self.width_mm:g}mm" if self.width_mm else f"{self.width}"
+        h_attr = f"{self.height_mm:g}mm" if self.height_mm else f"{self.height}"
+        content=(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w_attr}" '
+                 f'height="{h_attr}" viewBox="0 0 {self.width} {self.height}">\n'
                  f'<title>{escape(self.title)}</title>\n'
-                 '<g font-family="Arial, Helvetica, sans-serif">\n'
+                 f'<g font-family="{escape(self.font_family, quote=True)}">\n'
                  +'\n'.join(self.elements)+'\n</g>\n</svg>\n')
         ET.fromstring(content)
         destination.write_text(content,encoding="utf-8")

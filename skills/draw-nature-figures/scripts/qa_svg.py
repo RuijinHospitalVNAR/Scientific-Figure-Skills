@@ -62,6 +62,12 @@ try:
     import rs_palette
 except ImportError:  # pragma: no cover
     rs_palette = None
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+try:
+    import journal_presets
+except ImportError:  # pragma: no cover
+    journal_presets = None
 
 SVG_NS = "http://www.w3.org/2000/svg"
 XLINK_NS = "http://www.w3.org/1999/xlink"
@@ -81,10 +87,14 @@ INHERITED = ("font-family", "font-size", "font-weight", "font-style",
 LENGTH_RE = re.compile(r"^\s*(-?\d*\.?\d+(?:[eE][-+]?\d+)?)\s*(mm|cm|in|pt|pc|px|q|em|%)?\s*$")
 URL_RE = re.compile(r"url\(\s*['\"]?#([^'\"\s)]+)['\"]?\s*\)")
 
-PERSONAL_PALETTE = [
-    "#527FA2", "#7C6BA3", "#58948D", "#C99455", "#223245", "#657487", "#D8DFE7",
-    "#DCE7EF", "#E8E2F0", "#D9EBE6", "#F2E5D6", "#A4AFBB", "#A7BAC8", "#FFFFFF", "#000000",
-]
+PERSONAL_PALETTE = (
+    journal_presets.get_palette_allowlist("personal")
+    if journal_presets is not None
+    else [
+        "#527FA2", "#7C6BA3", "#58948D", "#C99455", "#223245", "#657487", "#D8DFE7",
+        "#DCE7EF", "#E8E2F0", "#D9EBE6", "#F2E5D6", "#A4AFBB", "#A7BAC8", "#FFFFFF", "#000000",
+    ]
+)
 
 
 def log(*parts):
@@ -2017,6 +2027,7 @@ VENDORED_VERSIONS = {
     "svgelements": "1.9.6 (MIT, vendored)",
     "research-skills-validate-fonts": "figures plugin v0.14.2 (BSD-3-Clause, vendored)",
     "research-skills-palette": "figures plugin v0.14.2 (BSD-3-Clause, adapted & vendored)",
+    "kdense-scientific-visualization": "cf1d86a1 (MIT, vendored)",
 }
 
 
@@ -2088,7 +2099,16 @@ def main():
     parser.add_argument("--engine", default="auto", choices=["auto", "fonttools", "inkscape", "approximate"])
     parser.add_argument("--tolerance-mm", type=float, default=0.6, help="geometric tolerance in millimetres")
     parser.add_argument("--allow-raster", action="store_true")
-    parser.add_argument("--check-palette", action="store_true", help="also emit warnings for colours outside the personal Nature palette")
+    parser.add_argument("--journal", default=None, choices=["personal", "nature", "science", "cell", "pnas"],
+                        help="check physical canvas width/height and minimum font size against a journal planning snapshot")
+    parser.add_argument("--strict-journal", action="store_true",
+                        help="treat journal minimum font-size violations as errors when --journal is specified")
+    parser.add_argument("--palette", default="personal",
+                        help="palette preset name used by --check-palette (default: personal)")
+    parser.add_argument("--check-palette", action="store_true",
+                        help="emit warnings for colours outside the selected palette allow-list")
+    parser.add_argument("--audit-accessibility", action="store_true",
+                        help="run WCAG 2.2 background contrast and CIE L* grayscale separation audit on detected figure colors")
     parser.add_argument("--fix", type=Path, help="write a separate copy with verified local fixes applied; never touches the input")
     args = parser.parse_args()
 
@@ -2167,7 +2187,6 @@ def main():
     elif incomplete_ids:
         _downgrade_incomplete(findings, complete_all=False, incomplete_ids=incomplete_ids)
 
-    counts = Counter(f["severity"] for f in findings)
     legacy = None
     try:
         sys.path.insert(0, str(SCRIPT_DIR))
@@ -2186,25 +2205,89 @@ def main():
                                "max_pt": round(pmax, 2) if pmax is not None else None,
                                "category": "auxiliary" if (pmax is not None and pmax < 7.5) else "body"})
     known_pts = [t["min_pt"] for t in text_sizes if t["min_pt"] is not None]
+    journal_font_key = "nature"
+    if args.journal and journal_presets is not None:
+        journal_font_key = journal_presets.get_journal_spec(args.journal)["journal_font_key"]
     typography = {
         "min_effective_pt": round(min(known_pts), 2) if known_pts else None,
         "body_min_pt": round(min((t["min_pt"] for t in text_sizes if t["category"] == "body" and t["min_pt"] is not None), default=0.0), 2) or None,
         "below_5pt": sum(1 for t in text_sizes if t["min_pt"] is not None and t["min_pt"] < 5.0),
         "below_6pt": sum(1 for t in text_sizes if t["min_pt"] is not None and t["min_pt"] < 6.0),
-        "style_target_note": "Nature style practical target ~8-10 pt for body labels, >=5-6 pt for auxiliary text (not auto-enforced unless --check-palette-like strict flag used)",
+        "journal_checked": args.journal or "nature",
+        "style_target_note": "Journal minimum font sizes come from dated planning snapshots (Nature 5 pt, Science/Cell/PNAS 6 pt); pass --journal to enforce findings.",
         "texts": text_sizes,
     }
     if rs_validate_fonts is not None:
         try:
-            typography["journal_minimum_check"] = rs_validate_fonts.validate(args.svg, "nature")
+            typography["journal_minimum_check"] = rs_validate_fonts.validate(args.svg, journal_font_key)
         except Exception as exc:
             typography["journal_minimum_check"] = {"unavailable": str(exc)}
-    palette_report = rs_palette.palette_compliance(root, "nature-personal", PERSONAL_PALETTE) if rs_palette is not None else {"available": False}
+
+    journal_check = None
+    if args.journal and journal_presets is not None:
+        journal_check = journal_presets.check_svg_against_journal(
+            doc.units.width_mm, doc.units.height_mm, args.journal
+        )
+        for ji in journal_check.get("issues", []):
+            findings.append(finding(ji["code"], [], ji["severity"], ji["message"]))
+        jmc = typography.get("journal_minimum_check") or {}
+        if jmc.get("issue_count", 0) > 0:
+            sev = "error" if args.strict_journal else "warning"
+            bad_ids = [item.get("tag_id") for item in jmc.get("issues", []) if item.get("tag_id")][:12]
+            findings.append(finding(
+                "font_below_journal_min",
+                bad_ids,
+                sev,
+                f"{jmc['issue_count']} text element(s) below {jmc['minimum_pt']} pt minimum for journal '{args.journal}'.",
+            ))
+
+    try:
+        allowlist = (
+            journal_presets.get_palette_allowlist(args.palette)
+            if journal_presets is not None
+            else PERSONAL_PALETTE
+        )
+    except ValueError as exc:
+        return _error_exit(args, str(exc))
+    palette_label = "nature-personal" if args.palette == "personal" else args.palette
+    palette_report = rs_palette.palette_compliance(root, palette_label, allowlist) if rs_palette is not None else {"available": False}
+    if palette_report.get("distinct_colors_seen", 0) > 32:
+        palette_report["continuous_gradient_note"] = (
+            "Many distinct hex colors detected (likely continuous colormap/heatmap or colorbar); "
+            "review categorical colors separately from continuous colormaps."
+        )
     if args.check_palette and palette_report.get("off_palette_count"):
         findings.append(finding("off_palette", [], "warning",
-                                f"{palette_report['off_palette_count']} colour(s) fall outside the personal Nature palette allow-list",
+                                f"{palette_report['off_palette_count']} colour(s) fall outside the '{args.palette}' palette allow-list",
                                 colors=palette_report["off_palette"][:12]))
-        counts = Counter(f["severity"] for f in findings)
+
+    accessibility_report = None
+    if args.audit_accessibility and rs_palette is not None and journal_presets is not None:
+        seen_hex = sorted(rs_palette._extract_fill_stroke_colors(root))
+        accent_colors = []
+        for hx in seen_hex:
+            if hx in ("#fff", "#ffffff", "#000", "#000000"):
+                continue
+            try:
+                rgb = rs_palette._hex_to_rgb(hx)
+            except ValueError:
+                continue
+            if rs_palette._is_near_gray(rgb):
+                continue
+            accent_colors.append("#{:02X}{:02X}{:02X}".format(*rgb))
+        accessibility_report = journal_presets.audit_palette_accessibility(
+            accent_colors, background="#FFFFFF", role="graphical", name=palette_label
+        )
+        bg_reviews = (accessibility_report.get("contrast_screen") or {}).get("review_count", 0)
+        if bg_reviews:
+            findings.append(finding(
+                "low_contrast_color",
+                [],
+                "info",
+                f"{bg_reviews} non-gray color(s) have WCAG contrast < 3.0 against white; ensure outlines, labels, or darker strokes for legibility.",
+            ))
+
+    counts = Counter(f["severity"] for f in findings)
 
     report = {
         "file": str(args.svg),
@@ -2224,6 +2307,10 @@ def main():
         "reused_modules": VENDORED_VERSIONS,
         "legacy": legacy,
     }
+    if journal_check is not None:
+        report["journal_check"] = journal_check
+    if accessibility_report is not None:
+        report["accessibility"] = accessibility_report
 
     if args.fix:
         report["fixes"] = apply_fixes(doc, findings, args.tolerance_mm, complete=engine_info["complete"])

@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### P0 多期刊规格预设、统一调色板与无障碍审计（R7 调研落地） · 2026-12-29
+
+- 重新获取 5 个开源科研绘图项目最新源码并完成逐模块实测调研，详见 `docs/development/MODULE-SURVEY-R7.md`。
+- 原样 vendor K-Dense `scientific-visualization`（MIT，`cf1d86a1`）的 `publisher_profiles.json`、`color_palettes.py`、`palette_audit.py`、`_common.py`、`style_presets.py` 并通过 SHA-256 清单校验。
+- 新增统一适配层 `scripts/journal_presets.py`，消除仓库内 4 套分裂调色板，统一支持 `personal`、`nature`、`science`、`cell`、`pnas` 栏宽、字体模式（`reproducible` / `journal`）、面板标签大小写及 WCAG 2.2 / CIE L* 灰度审计。
+- `qa_svg.py` 接通 `--journal`、`--strict-journal`、`--palette` 与 `--audit-accessibility`；`bio_plot.py`、`plot_data.py`、`compose_svg.py` 与 `nature_svg.Figure.from_journal` 接入多期刊预设（默认行为 100% 向后兼容）。
+- 同步修复 `README.md` 状态说明与 `agents/openai.yaml` 的 Illustrator 验证边界口径；新增 `tests/regression/test_p0_journal_presets.py` 并纳入 CI。
+
 ### R6 生信可视化候选版 · 2026-12-29
 
 - 延续 bio_plot.py 命令，新增 heatmap、pca、gsea、upset、network 与 communication，summary.json 的 version 更新为 R6。

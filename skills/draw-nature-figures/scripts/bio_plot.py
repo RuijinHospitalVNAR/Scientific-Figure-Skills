@@ -13,6 +13,7 @@ import sys
 import tempfile
 
 import bio_advanced
+import journal_presets as jp
 
 HERE = Path(__file__).resolve().parent
 # Identifier columns, quantitative columns. Identifiers never pass through NA inference.
@@ -30,8 +31,8 @@ OPTION = {"forest": {"reference"}, "spatial": {"invert_y"}, "volcano": {"fc_cuto
 SCHEMAS.update(bio_advanced.SCHEMAS)
 OPTION.update(bio_advanced.OPTIONS)
 MISSING = {"", "NA", "N/A", "ND"}
-PALETTE = ["#527FA2", "#BA672E", "#40847D", "#7C6BA3", "#A3516D", "#657487", "#95812D", "#42705B"]
-INK = "#223245"
+PALETTE = list(jp.PERSONAL_CATEGORICAL)
+INK = jp.PERSONAL_COLORS["ink"]
 
 
 def sha(raw):
@@ -169,7 +170,7 @@ def read_panel(spec, base):
     return p
 
 
-def estimates(ax, p):
+def estimates(ax, p, palette=PALETTE):
     rows, kind = p["rows"], p["kind"]
     order = p.get("order", labels(rows, "label"))
     series = labels(rows, "series") if "series" in rows[0] else [""]
@@ -179,7 +180,7 @@ def estimates(ax, p):
     seen = set()
     for r in rows:
         j = series.index(r.get("series", ""))
-        c = PALETTE[j]
+        c = palette[j % len(palette)]
         y = order.index(r["label"]) + .78 * ((j+.5) / len(series) - .5)
         v = r[{"forest": "effect", "enrichment": "nes", "rank": "score"}[kind]]
         if kind == "forest":
@@ -198,7 +199,7 @@ def estimates(ax, p):
         ax.legend(loc="upper left", bbox_to_anchor=(0, -.19), ncol=min(3, len(series)), borderaxespad=0)
 
 
-def matrix(ax, p):
+def matrix(ax, p, palette=PALETTE):
     from matplotlib.patches import Rectangle
     rows = p["rows"]
     is_dot = p["kind"] == "dot"
@@ -226,7 +227,7 @@ def matrix(ax, p):
                   ncol=3, columnspacing=.9, borderaxespad=0, handletextpad=.25)
         ax.set_xlabel("Area = % expressing\n+ = 0%   ·   blank = absent")
         return
-    colors = {"down": PALETTE[0], "up": PALETTE[1], "ns": "#EAF0F5", "zero": "#EAF0F5"}
+    colors = {"down": palette[0], "up": palette[1 % len(palette)], "ns": "#EAF0F5", "zero": "#EAF0F5"}
     for a, b, r in zip(x, y, rows):
         state = r["state"]
         ax.add_patch(Rectangle((a-.485, b-.47), .97, .94, fc=colors.get(state, "white"), ec="none"))
@@ -236,17 +237,18 @@ def matrix(ax, p):
         ax.text(a, b, symbol, va="center", ha="center",
                 color="white" if state in ("down", "up") else INK)
     if p["sets"]:
+        set_color = palette[2 % len(palette)]
         ax.axvline(len(xs)-.5, color="#B8C6D2", lw=.6)
         for j, gene in enumerate(ys):
             for i, bit in enumerate(p["membership"][gene]):
-                ax.plot(len(xs)+i, j, "o", ms=4, mew=.65, mec=PALETTE[2],
-                        mfc=PALETTE[2] if bit == "1" else "white")
+                ax.plot(len(xs)+i, j, "o", ms=4, mew=.65, mec=set_color,
+                        mfc=set_color if bit == "1" else "white")
     ax.set_xlabel(f"Blue / orange if q < {p['alpha']:g}   ·   grey otherwise\n"
                   "– missing   ·   ND undetected   ·   blank absent"
                   + ("\nFilled = in set   ·   open = outside set" if p["sets"] else ""))
 
 
-def scatter(ax, p):
+def scatter(ax, p, palette=PALETTE):
     rows, kind = p["rows"], p["kind"]
     def col(key):
         return [r[key] for r in rows]
@@ -261,7 +263,7 @@ def scatter(ax, p):
             group = [r for r in rows if (r["q"] == 0) == zero]
             if not group:
                 continue
-            colors = [PALETTE[int(r["log2fc"] > 0)] if r["significant"] and
+            colors = [palette[int(r["log2fc"] > 0) % len(palette)] if r["significant"] and
                       abs(r["log2fc"]) > cutoff else "#A4AFBB" for r in group]
             ax.scatter([r["log2fc"] for r in group],
                        [p["zero_q_height"] if zero else -math.log10(r["q"]) for r in group],
@@ -272,7 +274,7 @@ def scatter(ax, p):
         for i, g in enumerate(labels(rows, "group")):
             subset = [r for r in rows if r["group"] == g]
             ax.scatter([r["x"] for r in subset], [r["y"] for r in subset],
-                       color=PALETTE[i], label=g, **style)
+                       color=palette[i % len(palette)], label=g, **style)
         ax.set(xlabel="UMAP 1", ylabel="UMAP 2", aspect="equal")
         ax.legend(loc="center left", bbox_to_anchor=(1, .5))
     else:
@@ -283,16 +285,37 @@ def scatter(ax, p):
             ax.invert_yaxis()
 
 
-def draw(panels, columns, source, dest):
+def draw(panels, columns, source, dest, *, journal="personal", width_mm=None,
+         palette_name=None, font_mode="reproducible", lang="en"):
     import matplotlib as mpl
     mpl.use("Agg")
     import matplotlib.pyplot as plt
     import warnings
     style = HERE.parent / "assets/kdense/nature.mplstyle"
-    opts = {"text.parse_math": False, "text.usetex": False, "axes.titleweight": "bold",
-            "axes.titlesize": 9, "axes.edgecolor": INK, "text.color": INK, "axes.labelcolor": INK,
-            "font.sans-serif": ["DejaVu Sans", "Noto Sans CJK SC", "Microsoft YaHei"],
-            "svg.hashsalt": "bio-r5", "savefig.dpi": 360}
+    legacy_mode = (journal == "personal" and width_mm is None and palette_name is None
+                   and font_mode == "reproducible" and lang == "en")
+    if legacy_mode:
+        palette = list(PALETTE)
+        opts = {"text.parse_math": False, "text.usetex": False, "axes.titleweight": "bold",
+                "axes.titlesize": 9, "axes.edgecolor": INK, "text.color": INK, "axes.labelcolor": INK,
+                "font.sans-serif": ["DejaVu Sans", "Noto Sans CJK SC", "Microsoft YaHei"],
+                "svg.hashsalt": "bio-r5", "savefig.dpi": 360}
+        width_in = 7.1
+        style_stack = [str(style), opts]
+    else:
+        rc = jp.matplotlib_rc(journal, palette=palette_name, font_mode=font_mode, lang=lang)
+        palette = rc.pop("_palette_colors")
+        rc.pop("_palette_name", None)
+        rc["svg.hashsalt"] = "bio-r5"
+        rc.setdefault("savefig.dpi", 360)
+        # Preserve safe minimum 6 pt ticks/legend for Science/Cell/PNAS journal checks
+        spec = jp.get_journal_spec(journal)
+        min_pt = float(spec["min_font_pt"])
+        for k in ("font.size", "axes.labelsize", "xtick.labelsize", "ytick.labelsize", "legend.fontsize"):
+            if float(rc.get(k, min_pt)) < min_pt:
+                rc[k] = min_pt
+        width_in = float(width_mm) / 25.4
+        style_stack = [str(style), rc]
     nrow = math.ceil(len(panels) / columns)
     heights = [2.6] * nrow
     for i, p in enumerate(panels):
@@ -303,25 +326,26 @@ def draw(panels, columns, source, dest):
         n = len(labels(rows, "gene")) if p["kind"] in ("dot", "evidence") else (
             len(rows) if "label" in rows[0] else 0)
         heights[i//columns] = max(heights[i//columns], 1.4 + (.17 if "label" in rows[0] else .215)*n)
-    with plt.style.context([str(style), opts]), warnings.catch_warnings(record=True) as ws:
+    with plt.style.context(style_stack), warnings.catch_warnings(record=True) as ws:
         warnings.simplefilter("always", UserWarning)
         fig, axes = plt.subplots(nrow, columns, squeeze=False, layout="constrained",
-                                 figsize=(7.1, sum(heights)+.32), gridspec_kw={"height_ratios": heights})
+                                 figsize=(width_in, sum(heights)+.32), gridspec_kw={"height_ratios": heights})
         for i, ax in enumerate(axes.flat):
             if i >= len(panels):
                 ax.remove()
                 continue
             p = panels[i]
             ax.set_gid(f"panel-{i+1}-{p['kind']}")
-            ax.set_title((chr(97+i)+"   " if len(panels)>1 else "") + p["title"], loc="left", pad=21 if p["kind"] == "dot" else 9)
+            tag = jp.panel_label_for(i, journal) if len(panels) > 1 else ""
+            ax.set_title((tag + "   " if tag else "") + p["title"], loc="left", pad=21 if p["kind"] == "dot" else 9)
             if p["kind"] in bio_advanced.SCHEMAS:
-                bio_advanced.draw(ax, p, PALETTE)
+                bio_advanced.draw(ax, p, palette)
             elif p["kind"] in ("forest", "rank", "enrichment"):
-                estimates(ax, p)
+                estimates(ax, p, palette)
             elif p["kind"] in ("dot", "evidence"):
-                matrix(ax, p)
+                matrix(ax, p, palette)
             else:
-                scatter(ax, p)
+                scatter(ax, p, palette)
         fig.get_layout_engine().set(w_pad=.085, h_pad=.085)
         fig.supxlabel(source, fontsize=6.5, color="#657487")
         for ext in ("svg", "pdf", "png"):
@@ -343,18 +367,56 @@ def execute(args):
     panels = [read_panel(p, args.spec.parent) for p in items]
     source = "Synthetic data" if args.synthetic else args.source.strip()
     require(source, "provide a source")
+
+    journal = args.journal or "personal"
+    spec = jp.get_journal_spec(journal)
+    if args.width_mm is not None:
+        width_mm = jp.resolve_width_mm(journal, args.width_mm)
+    elif args.column is not None:
+        width_mm = jp.resolve_width_mm(journal, args.column)
+    elif journal != "personal":
+        width_mm = jp.resolve_width_mm(journal, "single" if cols == 1 else "full")
+    else:
+        width_mm = None
+    resolved_palette = args.palette or spec["default_palette"]
+    palette_colors = jp.get_palette(resolved_palette)
+
     command = [sys.executable, str(Path(__file__).resolve()), str(args.spec.resolve()),
                "--out", str(out.with_name(out.name + "-replay"))]
     command += ["--synthetic"] if args.synthetic else ["--source", source]
-    report = dict(version="R6", source=source, synthetic=args.synthetic, spec_sha256=sha(raw),
-                  columns=cols, panels=panels, reproduce_argv=command,
-                  reproduce=subprocess.list2cmdline(command) if os.name == "nt" else shlex.join(command))
+    if args.journal:
+        command += ["--journal", args.journal]
+    if args.column:
+        command += ["--column", args.column]
+    if args.width_mm is not None:
+        command += ["--width-mm", str(args.width_mm)]
+    if args.palette:
+        command += ["--palette", args.palette]
+    if args.font_mode != "reproducible":
+        command += ["--font-mode", args.font_mode]
+    if args.lang != "en":
+        command += ["--lang", args.lang]
+
+    report = dict(
+        version="R6", source=source, synthetic=args.synthetic, spec_sha256=sha(raw),
+        columns=cols, journal=journal, width_mm=round(width_mm, 3) if width_mm else 180.34,
+        palette=resolved_palette, font_mode=args.font_mode, lang=args.lang,
+        accessibility=jp.audit_palette_accessibility(palette_colors, name=resolved_palette),
+        panels=panels, reproduce_argv=command,
+        reproduce=subprocess.list2cmdline(command) if os.name == "nt" else shlex.join(command),
+    )
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         dest = Path(tmp) / "result"
         dest.mkdir()
-        report["render_warnings"] = draw(panels, cols, source, dest)
+        report["render_warnings"] = draw(
+            panels, cols, source, dest,
+            journal=journal, width_mm=width_mm, palette_name=args.palette,
+            font_mode=args.font_mode, lang=args.lang,
+        )
         qa = [sys.executable, "-B", str(HERE / "qa_svg.py"), "figure.svg", "--json"]
+        if args.journal:
+            qa += ["--journal", args.journal]
         if any(p.get("rasterized_points") for p in panels):
             qa.append("--allow-raster")
         run = subprocess.run(qa, capture_output=True, encoding="utf-8", cwd=dest,
@@ -376,6 +438,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("spec", type=Path, help="JSON layout with panels and relative CSV/TSV files")
     parser.add_argument("--out", required=True, type=Path, help="new output folder")
+    parser.add_argument("--journal", default=None, choices=list(jp.JOURNAL_CHOICES),
+                        help="target journal preset (nature, science, cell, pnas, personal)")
+    parser.add_argument("--column", default=None, choices=["single", "one-and-half", "double", "full"],
+                        help="named journal column width (default: single for 1 col, full for 2 cols when --journal is set)")
+    parser.add_argument("--width-mm", type=float, default=None, help="explicit figure width in millimetres")
+    parser.add_argument("--palette", default=None, help="palette preset name (e.g. personal, okabe_ito_on_white, tol_muted)")
+    parser.add_argument("--font-mode", default="reproducible", choices=["reproducible", "journal"],
+                        help="reproducible = DejaVu Sans first (cross-platform identical); journal = Arial/Helvetica first")
+    parser.add_argument("--lang", default="en", choices=["en", "zh"], help="add CJK fallback font when 'zh'")
     src = parser.add_mutually_exclusive_group(required=True)
     src.add_argument("--source")
     src.add_argument("--synthetic", action="store_true")
