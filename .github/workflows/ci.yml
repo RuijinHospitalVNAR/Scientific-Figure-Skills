@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install Python dependencies
-        run: python -m pip install --upgrade pip && python -m pip install fonttools matplotlib pandas pymupdf pillow
+        run: python -m pip install --upgrade pip && python -m pip install fonttools matplotlib pandas pymupdf pillow scipy
       - name: Install Inkscape and fonts (Linux)
         if: matrix.os == 'ubuntu-latest'
         run: |
@@ -51,6 +51,10 @@ jobs:
         run: python -B tests/regression/figure_r2_checks.py skills/draw-nature-figures --out audit_r2_data
       - name: R4 data-semantics checks (identifier text, multi-group keys, flag semantics, marker alignment)
         run: python -B tests/regression/figure_r3_checks.py skills/draw-nature-figures --out audit_r3_data
+      - name: R5 bioinformatics plots (synthetic data only)
+        run: python -B tests/regression/test_bio_plot.py
+      - name: R6 advanced panels and scientific input validation
+        run: python -B tests/regression/test_bio_r6.py
       - name: Full example reproduction
         run: python -B examples/r1/run_all.py --out audit_r1_examples
       - name: Repository worktree stays clean after reproduction

@@ -1,6 +1,6 @@
 ---
 name: draw-nature-figures
-description: Create and refine Nature-inspired scientific Schemes, mechanism diagrams, graphical abstracts, research workflows and biomedical figures using a restrained palette and Illustrator-editable SVG/PDF, and turn measured tables into design-aware statistical plots (dose-response with independent runs, paired before/after, ranked counts) in the same style. Use when the user asks for Nature 风格科研绘图, 科研示意图, Scheme 图, 机制图, graphic abstract, 多面板组图, or this user's established low-saturation vector style, or asks to draw/plot/select a figure from a CSV table with an explicit figure goal. Prefer this for explanatory scientific artwork and for faithful small-data figures; use standard plotting tools for large quantitative analyses and apply this visual style to them. Do not trigger for pure translation, plain statistics without a figure, label-only edits to non-figure files, or questions that only mention data in passing.
+description: Draw Nature-inspired Schemes, mechanisms, graphical abstracts, workflows and biomedical figures, editable SVG/PDF, and statistical plots (dose-response, paired data, ranked counts). Plot precomputed bioinformatics results (生信可视化, forest plots, GSEA NES, evidence matrices, volcano plots, UMAP, single-cell dot plots, spatial maps, candidate rankings, clustered heatmaps, PCA scores, GSEA running ES, UpSet, multi-omics networks and cell communication). Use when the user asks for Nature 风格科研绘图, 科研示意图, Scheme 图, 机制图, graphic abstract, 多面板组图, or this user's established low-saturation vector style, or asks to draw/plot/select a figure from a CSV table with an explicit figure goal. Use dedicated tools for upstream analyses. Do not trigger for pure translation, plain statistics without a figure, label-only edits to non-figure files, or questions that only mention data in passing.
 ---
 
 # Nature-inspired scientific figures
@@ -14,6 +14,7 @@ Read [visual-spec.md](references/visual-spec.md) before authoring. Use [scientif
 | The user provides | Do this | Read |
 | --- | --- | --- |
 | A mechanism, pipeline or story to explain | Draw with `scripts/nature_svg.py`; text-first model boxes; one schematic landscape at most | visual-spec, scientific-grammar |
+| Precomputed bioinformatics results, gene sets or supplied single-cell/spatial coordinates | Use `scripts/bio_plot.py` (R6). Verify the contrast, independent unit, q family and coordinate conventions. Never infer an analysis from a plot. | [bioinformatics.md](references/bioinformatics.md) |
 | A measured table (CSV) and an explicit figure goal (draw / plot / show the relationship, choose the right chart) | `scripts/plot_data.py` (`--suggest` first when only advice is wanted) | [data-plotting.md](references/data-plotting.md) |
 | An existing figure plus a local instruction | `scripts/edit_svg.py` for the change, then QA; lock untouched groups | [qa.md](references/qa.md) |
 | Several panels to combine | `scripts/compose_svg.py` at a fixed physical width | [composition.md](references/composition.md) |

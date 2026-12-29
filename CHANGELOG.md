@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+### R6 生信可视化候选版 · 2026-12-29
+
+- 延续 bio_plot.py 命令，新增 heatmap、pca、gsea、upset、network 与 communication，summary.json 的 version 更新为 R6。
+- 记录聚类顺序与树、解释方差、曲线峰值和交集成员数。保留细胞通讯的方向与配体受体标识。
+- 新增 6 组合成示例和双平台回归。仅层次聚类按需加载 SciPy。
+
+### R5 生信可视化候选版 · 2026-12-28
+
+- 新增独立的 bio_plot.py 命令、8 类图、1–8 个面板和来源记录，原有 CLI 保持不变。
+- 新增显式缺失状态、证据集标记、坐标方向与严格 q 阈值校验，附离线示例和回归测试。
+- 复用 K-Dense 的 MIT 样式文件并登记哈希，补充 SciPilot 和 figure-compositor 最小实测。
+
 ## [2.0.0-R4] - 2026-12-24
 
 第四轮独立复审（快照 `b3f9c93`，PR #47 合并后）的返修版。4 项数据语义 + 1 项图面 + 1 项交付全部处理，逐项对照见 `docs/development/REPORT-R4.md`。

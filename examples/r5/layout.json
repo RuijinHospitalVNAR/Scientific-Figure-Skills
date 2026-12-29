@@ -1,0 +1,7 @@
+{
+  "columns": 2,
+  "panels": [
+    {"kind": "forest", "file": "effects.csv", "title": "Expression by study", "unit": "Difference (95% CI)"},
+    {"kind": "enrichment", "file": "pathways.csv", "title": "Gene sets", "alpha": 0.05}
+  ]
+}
