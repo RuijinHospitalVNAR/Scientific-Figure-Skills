@@ -150,6 +150,20 @@ class Figure:
         self._el("circle", cx=x, cy=y, r=radius, fill=color(fill),
                  stroke=color(stroke), stroke_width=sw, **kw)
 
+    def ellipse(self, cx, cy, rx, ry, fill="blue_light", stroke="blue", sw=2, **kw):
+        self._el("ellipse", cx=cx, cy=cy, rx=rx, ry=ry, fill=color(fill),
+                 stroke=color(stroke), stroke_width=sw, **kw)
+
+    def polygon(self, points, fill="blue_light", stroke="blue", sw=2, **kw):
+        pts = " ".join(f"{x:.3f},{y:.3f}" for x, y in points)
+        self._el("polygon", points=pts, fill=color(fill), stroke=color(stroke),
+                 stroke_width=sw, stroke_linejoin="round", **kw)
+
+    def polyline(self, points, stroke="ink", sw=2, fill="none", **kw):
+        pts = " ".join(f"{x:.3f},{y:.3f}" for x, y in points)
+        self._el("polyline", points=pts, fill=color(fill), stroke=color(stroke),
+                 stroke_width=sw, stroke_linecap="round", stroke_linejoin="round", **kw)
+
     def arrow(self, x1, y1, x2, y2, stroke="muted", sw=2.5, head=9, dashed=False, target=None, name=None):
         """Straight connector with a triangular head. Every arrow group carries data-tip and
         data-qa-arrow="1" so qa_svg can inspect it; pass target=<object id> (and optionally
@@ -162,17 +176,142 @@ class Figure:
         with self.group(gid, **extra):
             self._arrow_geometry(x1, y1, x2, y2, stroke, sw, head, dashed)
 
+    def _arrowhead(self, x2, y2, angle, stroke, head):
+        points = [
+            (x2, y2),
+            (x2 - head * math.cos(angle) + head * 0.5 * math.sin(angle),
+             y2 - head * math.sin(angle) - head * 0.5 * math.cos(angle)),
+            (x2 - head * math.cos(angle) - head * 0.5 * math.sin(angle),
+             y2 - head * math.sin(angle) + head * 0.5 * math.cos(angle)),
+        ]
+        self._el("polygon", points=" ".join(f"{x:.3f},{y:.3f}" for x, y in points),
+                 fill=color(stroke))
+
     def _arrow_geometry(self, x1, y1, x2, y2, stroke, sw, head, dashed):
         self.line(x1, y1, x2, y2, stroke, sw,
                   stroke_dasharray="8 7" if dashed else None)
         th = math.atan2(y2-y1, x2-x1)
-        points = [(x2, y2),
-                  (x2-head*math.cos(th)+head*.5*math.sin(th),
-                   y2-head*math.sin(th)-head*.5*math.cos(th)),
-                  (x2-head*math.cos(th)-head*.5*math.sin(th),
-                   y2-head*math.sin(th)+head*.5*math.cos(th))]
-        self._el("polygon", points=" ".join(f"{x:.3f},{y:.3f}" for x,y in points),
-                 fill=color(stroke))
+        self._arrowhead(x2, y2, th, stroke, head)
+
+    def curved_arrow(self, x1, y1, x2, y2, cx=None, cy=None, bend=0.22,
+                     stroke="muted", sw=2.5, head=9, dashed=False, target=None, name=None):
+        """Smooth quadratic Bezier arrow with exact end-tangent head and QA metadata."""
+        if cx is None or cy is None:
+            mx, my = 0.5 * (x1 + x2), 0.5 * (y1 + y2)
+            dx, dy = x2 - x1, y2 - y1
+            cx = mx - dy * bend
+            cy = my + dx * bend
+        tip = (round(x2, 3), round(y2, 3))
+        gid = name or f"curved-arrow-{len(self._ids)}"
+        extra = {"data-tip": f"{tip[0]},{tip[1]}", "data-qa-arrow": "1"}
+        if target:
+            extra["data-target"] = target
+        d = f"M{x1:.3f} {y1:.3f} Q{cx:.3f} {cy:.3f} {x2:.3f} {y2:.3f}"
+        with self.group(gid, **extra):
+            self.path(d, stroke=stroke, fill="none", sw=sw,
+                      stroke_dasharray="8 7" if dashed else None)
+            th = math.atan2(y2 - cy, x2 - cx)
+            self._arrowhead(x2, y2, th, stroke, head)
+
+    def orthogonal_arrow(self, points, stroke="muted", sw=2.5, head=9, dashed=False,
+                         radius=10, target=None, name=None):
+        """Multi-segment Manhattan/routed arrow with optional rounded corners and QA metadata."""
+        pts = [(float(x), float(y)) for x, y in points]
+        if len(pts) < 2:
+            raise ValueError("orthogonal_arrow requires at least 2 points")
+        x2, y2 = pts[-1]
+        x_prev, y_prev = pts[-2]
+        tip = (round(x2, 3), round(y2, 3))
+        gid = name or f"ortho-arrow-{len(self._ids)}"
+        extra = {"data-tip": f"{tip[0]},{tip[1]}", "data-qa-arrow": "1"}
+        if target:
+            extra["data-target"] = target
+        cmds = [f"M{pts[0][0]:.3f} {pts[0][1]:.3f}"]
+        for i in range(1, len(pts) - 1):
+            p0, p1, p2 = pts[i - 1], pts[i], pts[i + 1]
+            v1x, v1y = p1[0] - p0[0], p1[1] - p0[1]
+            v2x, v2y = p2[0] - p1[0], p2[1] - p1[1]
+            l1, l2 = math.hypot(v1x, v1y), math.hypot(v2x, v2y)
+            r = min(float(radius), 0.45 * l1, 0.45 * l2) if (l1 > 0 and l2 > 0 and radius > 0) else 0.0
+            if r > 0.5:
+                ax, ay = p1[0] - v1x / l1 * r, p1[1] - v1y / l1 * r
+                bx, by = p1[0] + v2x / l2 * r, p1[1] + v2y / l2 * r
+                cmds.append(f"L{ax:.3f} {ay:.3f} Q{p1[0]:.3f} {p1[1]:.3f} {bx:.3f} {by:.3f}")
+            else:
+                cmds.append(f"L{p1[0]:.3f} {p1[1]:.3f}")
+        cmds.append(f"L{x2:.3f} {y2:.3f}")
+        with self.group(gid, **extra):
+            self.path(" ".join(cmds), stroke=stroke, fill="none", sw=sw,
+                      stroke_dasharray="8 7" if dashed else None)
+            th = math.atan2(y2 - y_prev, x2 - x_prev)
+            self._arrowhead(x2, y2, th, stroke, head)
+
+    def inhibitory_arrow(self, x1, y1, x2, y2, stroke="orange", sw=2.4, bar=12,
+                         dashed=False, target=None, name=None):
+        """Biomedical T-bar inhibition/blockade connector (—|) with QA metadata."""
+        tip = (round(x2, 3), round(y2, 3))
+        gid = name or f"inhibit-{len(self._ids)}"
+        extra = {"data-tip": f"{tip[0]},{tip[1]}", "data-qa-arrow": "1"}
+        if target:
+            extra["data-target"] = target
+        th = math.atan2(y2 - y1, x2 - x1)
+        px, py = -math.sin(th) * (bar * 0.5), math.cos(th) * (bar * 0.5)
+        with self.group(gid, **extra):
+            self.line(x1, y1, x2, y2, stroke, sw,
+                      stroke_dasharray="8 7" if dashed else None)
+            self.line(x2 - px, y2 - py, x2 + px, y2 + py, stroke, sw * 1.15)
+
+    @staticmethod
+    def _estimate_width(s, size):
+        return sum(size * (0.92 if ord(c) > 0x2E80 else (0.30 if c in " il.,:;|'!" else 0.56)) for c in str(s))
+
+    def multiline_text(self, x, y, text, max_width, size=22, line_height=1.35,
+                       weight=400, fill="ink", anchor="start", data_container=None, **kw):
+        """Draw word-wrapped text lines and return total block height in logical units."""
+        lines = self._wrap_lines(text, max(20, max_width), size) or [""]
+        step = size * line_height
+        for i, line in enumerate(lines):
+            self.text(x, y + i * step, line, size=size, weight=weight, fill=fill,
+                      anchor=anchor, data_container=data_container, **kw)
+        return len(lines) * step
+
+    def badge(self, x, y, text, color="blue", size=18, pad_x=14, pad_y=8,
+              filled=False, name=None):
+        """Draw an auto-sized rounded status/hypothesis pill with container QA link."""
+        gid = self._unique_id(name or "badge")
+        frame_id = self._unique_id(f"{gid}-frame")
+        w = max(44.0, self._estimate_width(text, size) * 1.12 + pad_x * 2)
+        h = size + pad_y * 2
+        bg = f"{color}_light" if (filled and f"{color}_light" in COLORS) else ("#FFFFFF" if not filled else color)
+        txt_col = color if not filled else ("ink" if f"{color}_light" in COLORS else "#FFFFFF")
+        with self.group(gid):
+            self.rect(x, y, round(w, 2), round(h, 2), fill=bg, stroke=color, rx=round(h / 2, 2),
+                      sw=1.6, id=frame_id, **{"data-panel-frame": "1"})
+            self.text(round(x + w / 2, 2), round(y + h * 0.5 + size * 0.34, 2), text,
+                      size=size, weight=600, fill=txt_col, anchor="middle", data_container=frame_id)
+        return (round(w, 2), round(h, 2))
+
+    def callout(self, x, y, target_x, target_y, text, subtext="", color="blue",
+                align="left", size=20, name=None):
+        """Draw a leader-line molecular callout with anchor dot and optional subtitle."""
+        gid = self._unique_id(name or "callout")
+        anchor = "start" if align == "left" else "end"
+        dx = 12 if align == "left" else -12
+        elbow_x = x - dx * 0.4
+        with self.group(gid):
+            self.polyline([(target_x, target_y), (elbow_x, y - size * 0.25), (x, y - size * 0.25)],
+                          stroke="muted", sw=1.5)
+            self.circle(target_x, target_y, 3.8, fill=color, stroke="#FFFFFF", sw=1.2)
+            self.text(x + dx * 0.6, y, text, size=size, weight=600, fill=color, anchor=anchor)
+            if subtext:
+                self.text(x + dx * 0.6, y + size * 1.32, subtext, size=round(size * 0.84, 1),
+                          weight=400, fill="muted", anchor=anchor)
+
+    @property
+    def bio(self):
+        """Lazy accessor for biomedical diagram primitives in scripts/bio_primitives.py."""
+        import bio_primitives
+        return bio_primitives.BioKit(self)
 
     @staticmethod
     def _wrap_lines(text, max_units, size):

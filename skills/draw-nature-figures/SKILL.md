@@ -43,7 +43,7 @@ Routine layout, spacing, font and colour choices are resolved autonomously; ask 
 
 ## Author editable artwork
 
-Prefer native SVG primitives, paths, groups and real `<text>` elements for precise diagrams. Use the bundled `scripts/nature_svg.py` for repeatable palette, typography, arrows, cards, named groups and a schematic energy landscape. Extend the geometry to suit the scientific story; do not treat the helper as a fixed template.
+Prefer native SVG primitives, paths, groups and real `<text>` elements for precise diagrams. Use the bundled `scripts/nature_svg.py` (with `Figure.from_journal(...)`, `curved_arrow`, `orthogonal_arrow`, `inhibitory_arrow`, `badge`, `callout`, `multiline_text`, `card`, `energy_landscape`) together with the 16 reusable biomedical primitives in `scripts/bio_primitives.py` (accessed via `fig.bio.<component>(...)` — run `python -B scripts/bio_primitives.py --list` to inspect `lipid_bilayer`, `gpcr_7tm`, `nanobody`, `antibody_igg`, `g_protein_trimer`, `receptor_rtk`, `cell`, `vesicle`, `protein_complex`, `dna_helix`, `rna_strand`, `gene_locus`, `multiwell_plate`, `funnel_counts`, `checklist`, `schematic_curve_box`). Extend the geometry to suit the scientific story; do not treat any helper as a fixed template.
 
 ```python
 import sys
@@ -51,12 +51,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(SKILL_DIR) / "scripts"))
 from nature_svg import Figure, COLORS
 
-fig = Figure(1600, 900, "Research scheme")
+fig = Figure.from_journal("Research scheme", journal="nature", column="full", aspect=0.56)
 fig.text(60, 80, "Research scheme", size=44, weight=700)
 fig.card(60, 160, 440, 580, "1", "Generate", "Supported inputs", color="blue")   # group id "panel-1"
 fig.text(80, 320, "Output: candidate sequences", size=22)
 fig.card(590, 160, 440, 580, "2", "Assess", "Complex prediction", color="teal")  # group id "panel-2"
-fig.arrow(500, 270, 590, 270, target="panel-2", name="arrow-1-2")               # tip verified against panel-2
+gpcr = fig.bio.gpcr_7tm(700, 420, width=210, height=144, highlight_tm=6)         # 7TM schematic + anchors
+fig.bio.nanobody(gpcr["pocket"][0], gpcr["pocket"][1] - 42, orientation="down")  # single Ig domain
+fig.arrow(500, 270, 590, 270, target="panel-2", name="arrow-1-2")                # tip verified against panel-2
 # Add source-grounded steps, scientific objects and connectors.
 svg_path = fig.save(Path(OUTPUT_DIR) / "research_scheme.svg")
 fig.export(svg_path, formats=("pdf", "png"), png_width=2400)

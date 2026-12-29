@@ -20,7 +20,16 @@ python -B skills/draw-nature-figures/scripts/qa_svg.py FIGURE.svg --journal scie
 
 - **P1-A 高频湿实验与临床统计图（`scripts/plot_clinical.py`，支持通过 `plot_data.py --task <kind>` 路由）**：新增 `group-comparison`（箱线/小提琴/柱状图 + 强制独立个体散点 + 技术复孔先合并 + 显式 `--bracket` 或 Holm 校正 `--stat mann-whitney|welch`）、`survival`（精确 Kaplan–Meier + 删失刻度 + Greenwood 95% CI + 对齐 `Number at risk` 风险表 + 显式 `--logrank`）、`time-course`（均值±SD/SEM 或中位/IQR + 个体轨迹 + 缺档断线）、`correlation`（默认无拟合，显式 `--trend pearson|spearman|linear`）、`roc`（原始分数或预计算 FPR/TPR 精确梯形 AUC）。
 - **P1-B 生信面板出版级增强（15 类图）**：火山图新增计数图例与无重叠基因标注（`label_genes` / `top_n`）；UMAP 扩展至 20 簇色盲友好调色并支持可编辑质心标签（`label_clusters`）；新增 `umap_feature`（FeaturePlot）；热图支持 `col_annotations` 多轨顶部样本注释条；GSEA 支持 `metric` 排序指标轨与上游 `nes`/`q` 展示；UpSet 支持 `show_set_sizes` 左侧集合规模柱；网络图新增定量线宽/显著性图例与 `layout: "circular"` 环形布局；细胞通讯新增顶部气泡面积图例与 `color_by: "q"`；DotPlot/空间图支持自定义低饱和度 `cmap`（`nature_seq` / `nature_warm`）与空间物理比例尺（`scale_bar`）。
-- **P1-C 二维多行与非对称跨格组图（`scripts/compose_svg.py`）**：新增 `--grid ROWS COLS` 规则二维网格与 `--layout JSON` 声明式非对称跨格布局（拒绝 L 形或断开跨格），支持在 `--layout` 中嵌入局部光栅电镜/荧光/WB 图像（`type: "image"`）并叠加可编辑矢量 `scale_bar`、`channels` 与 `kda_markers`，保持 100% 单行 CLI 向后兼容。
+- **P1-C 二维与非对称跨格组图（`scripts/compose_svg.py`）**：新增 `--grid ROWS COLS` 规则二维网格与 `--layout JSON` 声明式非对称跨格布局（拒绝 L 形或断开跨格），支持在 `--layout` 中嵌入局部光栅电镜/荧光/WB 图像（`type: "image"`）并叠加可编辑矢量 `scale_bar`、`channels` 与 `kda_markers`，保持 100% 单行 CLI 向后兼容。
+
+## 科研示意图组件库与 `nature_svg.py` 图元扩展 · P2
+
+在 `feat/p0-journal-presets` 分支新增零外部依赖纯矢量生物医学组件库 `scripts/bio_primitives.py`（16 类参数化组件，经 `fig.bio.<component>(...)` 调用）并扩展 `scripts/nature_svg.py`（`ellipse`、`polygon`、`polyline`、`curved_arrow`、`orthogonal_arrow`、`inhibitory_arrow`、`badge`、`callout`、`multiline_text`），全部保持低饱和度 Nature 矢量视觉、真实可编辑 `<text>` 与 `qa_svg.py` 几何元数据（`data-tip`、`data-target`、`data-container`），详见 [P2 交付与验证报告](docs/development/REPORT-P2.md)：
+
+```sh
+python -B skills/draw-nature-figures/scripts/bio_primitives.py --list
+python -B skills/draw-nature-figures/scripts/bio_primitives.py --demo p2_catalog --journal nature
+```
 
 ## 生信可视化 · 15 类图
 
@@ -69,6 +78,7 @@ python -B tests/regression/test_bio_plot.py
 python -B tests/regression/test_bio_r6.py
 python -B tests/regression/test_p0_journal_presets.py
 python -B tests/regression/test_p1_capabilities.py
+python -B tests/regression/test_p2_bio_primitives.py
 python tools/check_third_party.py
 ```
 

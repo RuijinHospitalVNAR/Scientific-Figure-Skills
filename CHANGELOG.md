@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### P2 科研示意图组件库与 `nature_svg.py` 生物医学图元扩展 · 2026-12-29
+
+- **扩展 `scripts/nature_svg.py`**：新增 `ellipse`、`polygon`、`polyline`、`curved_arrow`、`orthogonal_arrow`、`inhibitory_arrow`（均携带 `data-tip`、`data-qa-arrow="1"` 与可选 `data-target` 元数据）、`badge`（自动测宽 + `data-container`）、`callout`、`multiline_text` 与延迟加载的 `fig.bio` 访问器，100% 保持原 API 向后兼容。
+- **新增零外部依赖生物医学组件库 `scripts/bio_primitives.py`**：提供 4 大类 16 个参数化矢量组件（膜与细胞：`lipid_bilayer`、`cell`、`vesicle`；蛋白/受体/抗体：`gpcr_7tm`、`nanobody`、`antibody_igg`、`g_protein_trimer`、`receptor_rtk`、`protein_complex`；核酸与基因：`dna_helix`、`rna_strand`、`gene_locus`；湿实验与流程：`multiwell_plate`、`funnel_counts`、`checklist`、`schematic_curve_box`），严格遵守 `scientific-grammar.md`（7TM 规范、VHH/VNAR 单域非 Y 型、示意曲线强制 `schematic_note`），内置 `--list` 与 `--demo` 16 组件目录生成器（`qa_svg.py --journal nature` 实测 0 error、0 warning）。
+- **测试与文档**：新增 `tests/regression/test_p2_bio_primitives.py` 并纳入 CI；更新 `SKILL.md`、`references/scientific-grammar.md`、`README.md` 与交付报告 `docs/development/REPORT-P2.md`。
+
 ### P1 高频湿实验/临床统计图、生信面板出版级增强与 2D 组图 · 2026-12-29
 
 - **P1-A 湿实验与临床统计图**：新增 `scripts/plot_clinical.py` 并通过 `plot_data.py --task` 透明路由 `group-comparison`（box/violin/bar + 强制独立散点 + 技术复孔先合并 + `--bracket` / Holm 校正 `--stat`）、`survival`（精确 Kaplan–Meier + 删失刻度 + Greenwood 95% CI + 对齐风险表 + 显式 `--logrank`）、`time-course`（SD/SEM/IQR + 个体轨迹 + 缺档断线）、`correlation`（默认不拟合 + 显式 `--trend`）和 `roc`（精确梯形 AUC + 单类别拦截），保持 `summary.json`、`plot_table.csv`、输入防覆盖与 `qa_svg.py` 自检契约。
