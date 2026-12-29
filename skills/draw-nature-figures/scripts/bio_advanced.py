@@ -18,7 +18,7 @@ OPTIONS = {
     "pca": {"variance"},
     "gsea": {"nes", "q"},
     "upset": {"show_set_sizes"},
-    "network": {"layers", "layout"},
+    "network": {"layers", "layout", "shared_feature_ids"},
     "communication": {"color_by"},
 }
 try:
@@ -146,8 +146,33 @@ def validate(p, base=None):
               layers[0].strip() != layers[1].strip(), "specify two distinct layers")
         layout_mode = p.setdefault("layout", "bipartite")
         check(layout_mode in ("bipartite", "circular"), "network layout must be 'bipartite' or 'circular'")
+        shared_ids = p.setdefault("shared_feature_ids", False)
+        check(type(shared_ids) is bool, "shared_feature_ids must be boolean")
         check(all(-1 <= r["r"] <= 1 for r in rows), "correlation outside [-1,1]")
-        p.update(left=categories(rows, "source"), right=categories(rows, "target"))
+        left = categories(rows, "source")
+        right = categories(rows, "target")
+        if not shared_ids:
+            seen_undirected = {}
+            for r in rows:
+                pair = tuple(sorted((r["source"], r["target"])))
+                if pair in seen_undirected:
+                    check(
+                        False,
+                        f"{p['file']}:{r['line']}: duplicate undirected pair ({r['source']}, {r['target']}) "
+                        f"already seen at line {seen_undirected[pair]}",
+                    )
+                seen_undirected[pair] = r["line"]
+            overlap = sorted(set(left) & set(right))
+            if overlap:
+                bad_lines = sorted({r["line"] for r in rows if r["source"] in overlap or r["target"] in overlap})
+                check(
+                    False,
+                    f"{p['file']}: lines {bad_lines}: identifier(s) {overlap} appear in both "
+                    f"'{layers[0]}' (source) and '{layers[1]}' (target); qualify layer-specific IDs "
+                    f"(e.g. '{layers[0]}:{overlap[0]}' vs '{layers[1]}:{overlap[0]}') or set "
+                    '"shared_feature_ids": true if both layers intentionally share feature symbols',
+                )
+        p.update(left=left, right=right)
     elif kind == "communication":
         check(all(r["score"] >= 0 for r in rows), "negative communication score")
         color_by = p.setdefault("color_by", "binary")
