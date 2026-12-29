@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "policy": "AGENTS.md section 3: open-source first, modular reuse; only actually tested modules may be marked included.",
   "entries": [
     {
@@ -119,6 +119,17 @@
       "local_path": null,
       "verification": "No LICENSE file; GitHub license metadata null",
       "notes": "No code may be copied; only documented Illustrator risk-list semantics referenced."
+    },
+    {
+      "name": "SciPy (external runtime)",
+      "source": "https://github.com/scipy/scipy/tree/v1.17.0/scipy/cluster",
+      "version_or_commit": "1.17.0",
+      "license": "BSD-3-Clause",
+      "copyright": "Copyright (c) 2001-2002 Enthought, Inc. 2003, SciPy Developers.",
+      "status": "reference-only",
+      "local_path": null,
+      "verification": "R6 synthetic row and column clustering and annotated one-axis fixture.",
+      "notes": "External Python dependency for linkage and dendrogram. No SciPy code distributed."
     }
   ]
 }

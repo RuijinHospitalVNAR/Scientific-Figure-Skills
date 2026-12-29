@@ -1,10 +1,10 @@
-# Bioinformatics visualization · R5
+# Bioinformatics visualization · R6
 
 Use this module for **already computed** results. For raw counts or raw single-cell objects, establish a separate analysis plan first. Never invent coordinates, significance, independent replicates, pooled effects, sample sizes or units. Preserve the comparison direction, experimental unit (donor, not cell, when appropriate), dataset, contrast, correction family and analysis version in the figure or caption. Related subsets of a study are not independent replications.
 
 ## Run offline
 
-Use Python 3.10+ with Matplotlib 3.6+, fonttools and preferably Inkscape. From the skill directory run:
+Use Python 3.10+ with Matplotlib 3.6+, fonttools and preferably Inkscape. Hierarchical clustering also requires SciPy (tested with 1.17.0). From the skill directory run:
 
 ```sh
 python -B scripts/bio_plot.py /path/layout.json --source "Study A, donors, case minus control" --out /path/fresh
@@ -31,9 +31,26 @@ Normalize copies to the **exact headers** below. Keep the original and a row map
 | spatial | id,x,y,value | One registered section per panel. Equal aspect. Set invert_y to true for top-left pixel origins. State coordinate system in title or caption and signal in unit. No interpolation or histology overlay. |
 | dot | gene,group,pct,mean | Single-cell summaries. Percent expressed 0–100 controls area. Mean controls color, describe normalization in unit. A plus alone denotes 0%, blank means absent. |
 | rank | label,score | Stable descending order of supplied scores including zero and ties. Use plot_data.py instead for clone counts and hit flags. |
+| heatmap | feature,sample,value | Numeric rectangle, exactly one value per pair, all present. cluster = both (default), rows, columns or none. Average linkage of Euclidean distances on supplied values, no scaling. Use center = 0 for signed effects. Optional annotate = true prints three significant digits for small matrices. |
+| pca | id,group,pc1,pc2 | One row per unique sample. Optional variance = [48.2,23.7] gives percent variance explained, descending, sum ≤100. Omit if unknown. Axes preserve geometry. Legend counts rows per group. |
+| gsea | rank,running_es,hit | Full upstream trace, ranks 1 to N in order and hit = 0/1. Mark first maximum absolute running ES. Ticks are hit positions. Never reconstruct from NES, q or leading edge. |
+| upset | id,set:A,set:B | One row per member of the specified universe with two or more set: columns (replace A/B with set names). Require 0 or 1 for each. Bars show **exact** combinations, totals include shared members. All-zero rows count outside. Missing membership is unknown, never 0. |
+| network | source,target,r,q | Supply layers = ["RNA","Protein"] for two distinct omics. Each pair once. Undirected association, correlation in [-1,1], width increases with magnitude. No causal arrows. Include method, matched units and selection rule in caption. |
+| communication | sender,receiver,ligand,receptor,score,q | A unique directed population pair and ligand/receptor per row. Nonnegative score controls area. Filled below alpha. Zero is a plus, absent is blank. State method and unit. Display inferred communication only. |
 
 All q columns are adjusted probabilities in [0,1], never raw P. Strict q < alpha (default 0.05). Supply the correction method and family. Label and group order follows first appearance except rank. Limit categorical color keys to eight groups. Match group order explicitly across panels. Colorbars are panel-specific. Do not infer comparable magnitudes from different colorbars.
 
 ## Review
 
 Inspect figure.svg, figure.pdf and figure.png. SVG text is editable. Coordinate clouds above 2,000 rows rasterize only the points in vector outputs. The summary records this choice, full normalized rows, source lines (last line for multiline CSV), file hashes, actual parameters, unobserved combinations, warnings and a replay command. Keep summary.json private with the input. Review qa.json and the final-size render for clipping, collisions, color, unit, signs and thresholds. If dense, split panels or shorten labels. Exit 0 means automatic checks passed, 1 means draft, 2 indicates invalid input or execution failure. Never silently overwrite an output directory or present a draft as final.
+
+## R6 examples and review
+
+```json
+{"columns":1,"panels":[
+  {"kind":"heatmap","title":"Paired contrasts","file":"effects.tsv","unit":"log2 fold change","center":0,"cluster":"rows","annotate":true},
+  {"kind":"upset","title":"Exclusive intersections","file":"sets.csv"}
+]}
+```
+
+Do not cluster across incompatible units. Preserve ordered conditions by choosing rows only. Identical profiles can tie. Reproduce via the recorded orders and linkage matrices. Before reordering or filtering an upstream matrix, record the cohort and exclusions. Split dense panels, annotate only when legible. Verify intersections against the original universe. For directed communication keep reversed and autocrine pairs separate. A displayed network contains just the supplied edges. Do not read an absent edge as evidence of zero association. The threshold uses adjusted q, never raw p. Keep all unrequested analysis steps separate from visualization.

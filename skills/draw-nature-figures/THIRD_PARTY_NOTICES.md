@@ -1,4 +1,4 @@
-# Third-Party Notices（v2.0-R5）
+# Third-Party Notices（v2.0-R6）
 
 本包使用的第三方代码和样式随附各自的许可证。其余外部工具按需调用。
 
@@ -43,6 +43,7 @@
 
 | 包 | 用途 | 许可证 |
 |---|---|---|
+| SciPy（按需加载） | 层次聚类和树状图，实测 1.17.0，未随包分发 | BSD-3-Clause |
 | fontTools | 文字度量引擎 | MIT（BSD-3-Clause 兼容） |
 | matplotlib（可选） | 数据图生成 | PSF/BSD 风格 |
 | pandas（可选） | 数据表读取 | BSD-3-Clause |

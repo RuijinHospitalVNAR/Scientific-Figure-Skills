@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### R6 生信可视化候选版 · 2026-12-29
+
+- 延续 bio_plot.py 命令，新增 heatmap、pca、gsea、upset、network 与 communication，summary.json 的 version 更新为 R6。
+- 记录聚类顺序与树、解释方差、曲线峰值和交集成员数。保留细胞通讯的方向与配体受体标识。
+- 新增 6 组合成示例和双平台回归。仅层次聚类按需加载 SciPy。
+
 ### R5 生信可视化候选版 · 2026-12-28
 
 - 新增独立的 bio_plot.py 命令、8 类图、1–8 个面板和来源记录，原有 CLI 保持不变。
