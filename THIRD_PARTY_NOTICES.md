@@ -57,4 +57,5 @@
 
 ## 5. K-Dense scientific-visualization
 
-复用 [nature.mplstyle](https://github.com/K-Dense-AI/scientific-agent-skills/blob/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/scientific-visualization/assets/nature.mplstyle)。Copyright (c) 2025 K-Dense Inc. [完整 MIT 许可](skills/draw-nature-figures/assets/kdense/LICENSE.md) 随样式分发。绘图时局部调整字体、尺寸、配色与导出分辨率。该样式不代表期刊已审核或认可。
+- `skills/draw-nature-figures/assets/kdense/`（commit `e4e38c16181e688f379e7fbe287a9fae882b447d`）：复用 [nature.mplstyle](https://github.com/K-Dense-AI/scientific-agent-skills/blob/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/scientific-visualization/assets/nature.mplstyle)，随附 [LICENSE.md](skills/draw-nature-figures/assets/kdense/LICENSE.md)（MIT，Copyright (c) 2025 K-Dense Inc.）。
+- `skills/draw-nature-figures/scripts/_vendor/kdense/`（commit `cf1d86a151032053f89089b79f24642240b754cb`）：原样复用 `assets/publisher_profiles.json`、`assets/color_palettes.py`、`scripts/_common.py`、`scripts/palette_audit.py`、`scripts/style_presets.py` 及 [LICENSE.md](skills/draw-nature-figures/scripts/_vendor/kdense/LICENSE.md)（MIT，Copyright (c) 2025 K-Dense Inc.），经 `scripts/journal_presets.py` 提供 Nature / Science / Cell / PNAS 期刊规划预设、色盲友好调色板及 WCAG 2.2 / CIE L* 灰度审计。各期刊快照仅作规划起点，不代表期刊官方合规认可；详见 [R7 调研报告](docs/development/MODULE-SURVEY-R7.md)。

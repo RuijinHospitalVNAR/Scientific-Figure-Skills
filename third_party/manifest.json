@@ -89,7 +89,7 @@
       "notes": "No code copied. Retain the existing SVG composition workflow for editable named groups."
     },
     {
-      "name": "Scientific Visualization (K-Dense scientific-agent-skills)",
+      "name": "Scientific Visualization (K-Dense scientific-agent-skills — nature.mplstyle)",
       "source": "https://github.com/K-Dense-AI/scientific-agent-skills",
       "version_or_commit": "e4e38c16181e688f379e7fbe287a9fae882b447d",
       "license": "MIT",
@@ -106,6 +106,43 @@
         {
           "path": "skills/draw-nature-figures/assets/kdense/nature.mplstyle",
           "sha256": "f37a361cdda8846da0794fd879cc8173402094f110239d57e0227fdd8299a4f6"
+        }
+      ]
+    },
+    {
+      "name": "Scientific Visualization (K-Dense scientific-agent-skills — presets & palette audit)",
+      "source": "https://github.com/K-Dense-AI/scientific-agent-skills",
+      "version_or_commit": "cf1d86a151032053f89089b79f24642240b754cb",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2025 K-Dense Inc.",
+      "status": "included",
+      "local_path": "skills/draw-nature-figures/scripts/_vendor/kdense",
+      "verification": "R7/P0: Verified unmodified publisher_profiles.json, color_palettes.py, palette_audit.py, _common.py, and style_presets.py on Python 3.12 stdlib + Matplotlib 3.11.2 across Nature/Science/Cell/PNAS presets and WCAG/CIE-L* audits. See docs/development/MODULE-SURVEY-R7.md.",
+      "notes": "Unmodified upstream files preserving relative assets/ and scripts/ layout for zero-patch loading via journal_presets.py.",
+      "files": [
+        {
+          "path": "skills/draw-nature-figures/scripts/_vendor/kdense/LICENSE.md",
+          "sha256": "09b02a3c9df3053c55531d503357a9c7cde275970e6c3ceaa1ddf5f0e90b40c1"
+        },
+        {
+          "path": "skills/draw-nature-figures/scripts/_vendor/kdense/assets/publisher_profiles.json",
+          "sha256": "1e1b1b5a4e0e3dfc57877f2abf1e96888fe6b65617234b078f193b8f76e0ebe9"
+        },
+        {
+          "path": "skills/draw-nature-figures/scripts/_vendor/kdense/assets/color_palettes.py",
+          "sha256": "98ee4aa4b9bbb010996d55144ea6bf45a0ab294009b9bb0ef6d9c5ec9fed5154"
+        },
+        {
+          "path": "skills/draw-nature-figures/scripts/_vendor/kdense/scripts/_common.py",
+          "sha256": "e4eea2c2e5f5d8cfa544c6bed152cdb88a3d7c7952df99bcd74b45077fd6f707"
+        },
+        {
+          "path": "skills/draw-nature-figures/scripts/_vendor/kdense/scripts/palette_audit.py",
+          "sha256": "3a90b3c9a4a39dde6a341dc3de7b99cd2bca4773c66564fc90cdc2706a5a8165"
+        },
+        {
+          "path": "skills/draw-nature-figures/scripts/_vendor/kdense/scripts/style_presets.py",
+          "sha256": "8413cfae7f2cbc4a5dd9d4301d74b051fd8eb0c7a4b3375ae59e1da91db3a985"
         }
       ]
     },

@@ -1,8 +1,7 @@
 interface:
   display_name: Nature 风格科研绘图
-  short_description: 绘制低饱和、可编辑矢量的科研 Scheme、机制图与图形摘要，支持统计图、组图和聚类热图等 14 类生信图
-  default_prompt: 使用 $draw-nature-figures 将我的研究内容绘制为 Nature 风格科研示意图、统计图或生信数据图，保留 Illustrator
-    可编辑的文字与图形，并通过几何检查后交付 SVG、PDF 与 PNG。
+  short_description: 绘制低饱和、可编辑矢量的科研 Scheme、机制图与图形摘要，支持 Nature/Science/Cell/PNAS 规划预设、统计图、组图和 14 类生信图
+  default_prompt: 使用 $draw-nature-figures 将我的研究内容绘制为 Nature/Science/Cell 等主刊风格的科研示意图、统计图或生信数据图，保留可编辑矢量文字与图形（Illustrator 实机导入待验），并通过几何与字号检查后交付 SVG、PDF 与 PNG。
   icon_small: assets/icon.svg
   icon_large: assets/icon.svg
 policy:

@@ -34,8 +34,16 @@ import subprocess
 import sys
 from pathlib import Path
 
-PALETTE = {"blue": "#527FA2", "purple": "#7C6BA3", "teal": "#58948D", "orange": "#C99455",
-           "ink": "#223245", "muted": "#657487", "line": "#D8DFE7"}
+_SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
+try:
+    import journal_presets as jp
+    PALETTE = {k: jp.PERSONAL_COLORS[k] for k in ("blue", "purple", "teal", "orange", "ink", "muted", "line")}
+except ImportError:  # pragma: no cover
+    jp = None
+    PALETTE = {"blue": "#527FA2", "purple": "#7C6BA3", "teal": "#58948D", "orange": "#C99455",
+               "ink": "#223245", "muted": "#657487", "line": "#D8DFE7"}
 SERIES = [("blue", "o"), ("purple", "s"), ("teal", "^"), ("orange", "D")]
 RUN_STYLES = ["-", "--", ":", "-.", (0, (3, 1, 1, 1)), (0, (5, 1))]
 RUN_ALPHAS = [1.0, 0.85, 0.7, 0.6, 0.5, 0.45]
@@ -586,17 +594,27 @@ def pd_isna(v):
 
 # ----------------------------------------------------------------------- plot
 
-def setup_matplotlib(lang):
+def setup_matplotlib(lang, journal=None, font_mode="reproducible"):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     cjk = ["Microsoft YaHei", "Noto Sans SC", "PingFang SC", "SimHei"] if lang == "zh" else []
+    if journal and jp is not None and journal != "personal":
+        rc = jp.matplotlib_rc(journal, font_mode=font_mode, lang=lang)
+        rc.pop("_palette_colors", None)
+        rc.pop("_palette_name", None)
+        rc["figure.dpi"] = 110
+        rc.setdefault("savefig.dpi", 300)
+        plt.rcParams.update(rc)
+        return plt
+    base_fonts = (["Arial", "Helvetica", "Liberation Sans", "DejaVu Sans"]
+                  if font_mode == "journal" else ["DejaVu Sans", "Arial"])
     plt.rcParams.update({
         "svg.fonttype": "none", "pdf.fonttype": 42, "font.family": "sans-serif",
-        # DejaVu-first: it ships with matplotlib on every OS, so text layout and the SVG's
-        # primary font family are identical on Windows and Linux. Layout measured with one
-        # font and re-measured with a wider substitute was the R2 cross-platform overflow.
-        "font.sans-serif": ["DejaVu Sans", "Arial"] + cjk,
+        # DejaVu-first in reproducible mode: it ships with matplotlib on every OS, so text
+        # layout and the SVG's primary font family are identical on Windows and Linux.
+        "font.sans-serif": base_fonts + cjk,
+        "axes.unicode_minus": False,
         "font.size": 8, "axes.labelsize": 8.5, "axes.titlesize": 9.5, "xtick.labelsize": 8,
         "ytick.labelsize": 8, "legend.fontsize": 7, "axes.spines.top": False, "axes.spines.right": False,
         "axes.edgecolor": PALETTE["ink"], "axes.labelcolor": PALETTE["ink"], "xtick.color": PALETTE["ink"],
@@ -696,8 +714,15 @@ def dose_positions(doses):
     return pos
 
 
-def plot_dose_response(derived, roles, width_mm, lang):
-    plt = setup_matplotlib(lang)
+def _series_color(index, palette_name=None):
+    if palette_name and jp is not None:
+        cols = jp.get_palette(palette_name)
+        return cols[index % len(cols)]
+    return PALETTE[SERIES[index % len(SERIES)][0]]
+
+
+def plot_dose_response(derived, roles, width_mm, lang, *, journal=None, palette_name=None, font_mode="reproducible"):
+    plt = setup_matplotlib(lang, journal=journal, font_mode=font_mode)
     fig = new_fig(plt, width_mm, 0.72)
     ax = fig.subplots()
     groups = sorted(derived["group"].dropna().unique()) if "group" in derived else [None]
@@ -709,19 +734,20 @@ def plot_dose_response(derived, roles, width_mm, lang):
     group_jitter = {g: jitters[i % len(jitters)] for i, g in enumerate(groups)}
     handles, singles = [], []
     for gi, g in enumerate(groups):
-        color, marker = SERIES[gi % len(SERIES)]
+        _, marker = SERIES[gi % len(SERIES)]
+        c_hex = _series_color(gi, palette_name)
         sub = derived[derived["group"] == g] if g is not None else derived
         for ri, r in enumerate(runs):
             part = sub[sub["run"] == r] if r is not None else sub
             style, alpha = RUN_STYLES[ri % len(RUN_STYLES)], RUN_ALPHAS[ri % len(RUN_ALPHAS)]
             if positive_doses:
                 body = part[part["dose"] > 0].set_index("dose").reindex(positive_doses)
-                ax.plot([pos[d] for d in positive_doses], body["value"].astype(float).tolist(), color=PALETTE[color], marker=marker,
+                ax.plot([pos[d] for d in positive_doses], body["value"].astype(float).tolist(), color=c_hex, marker=marker,
                         ms=3.6, lw=1.2, ls=style, alpha=alpha, markeredgecolor="white", markeredgewidth=0.5, zorder=3)
             control = part[part["dose"] == 0]
             if len(control) and control_slot is not None:
                 cx = [control_slot + (group_jitter[g] if len(groups) > 1 else 0.0)] * len(control)
-                ax.plot(cx, control["value"].astype(float).tolist(), color=PALETTE[color],
+                ax.plot(cx, control["value"].astype(float).tolist(), color=c_hex,
                         marker=marker, ms=3.6, lw=0, ls="none", alpha=alpha, markeredgecolor="white", markeredgewidth=0.5, zorder=3)
             for _, row in part.iterrows():
                 if row["n_wells"] == 1 and not pd_isna(row["value"]):
@@ -731,7 +757,7 @@ def plot_dose_response(derived, roles, width_mm, lang):
                     # ~3.95 mm away from its point (measured by the R4 review).
                     x_final = pos[d] + (group_jitter[g] if (d == 0 and len(groups) > 1) else 0.0)
                     singles.append((x_final, row["value"], marker))
-        handles.append(plt.Line2D([], [], color=PALETTE[color], marker=marker, ms=4, lw=1.2, label=str(g) if g is not None else pretty_label(roles["y"])))
+        handles.append(plt.Line2D([], [], color=c_hex, marker=marker, ms=4, lw=1.2, label=str(g) if g is not None else pretty_label(roles["y"])))
     for x, y, marker in singles:
         ax.plot([x], [y], marker=marker, ms=7.5, mfc="none", mec=PALETTE["orange"], mew=1.0, ls="none", zorder=4)
     ticks = sorted(pos.values())
@@ -769,20 +795,21 @@ def plot_dose_response(derived, roles, width_mm, lang):
     return fig
 
 
-def plot_paired(derived, roles, width_mm, lang):
+def plot_paired(derived, roles, width_mm, lang, *, journal=None, palette_name=None, font_mode="reproducible"):
     import textwrap
-    plt = setup_matplotlib(lang)
+    plt = setup_matplotlib(lang, journal=journal, font_mode=font_mode)
     fig = new_fig(plt, width_mm, 0.80)
     ax = fig.subplots()
     unit = roles.get("unit")
     for i, (_, r) in enumerate(derived.iterrows()):
-        color, marker = SERIES[i % len(SERIES)]
+        _, marker = SERIES[i % len(SERIES)]
+        c_hex = _series_color(i, palette_name)
         if r["paired"]:
-            ax.plot([0, 1], [r["pre"], r["post"]], color=PALETTE[color], lw=1.3, marker=marker, ms=4.5,
+            ax.plot([0, 1], [r["pre"], r["post"]], color=c_hex, lw=1.3, marker=marker, ms=4.5,
                     markeredgecolor="white", markeredgewidth=0.5, label=textwrap.fill(str(r["subject"]), 24), zorder=3)
         elif not (pd_isna(r["pre"]) and pd_isna(r["post"])):
             x, y = (0, r["pre"]) if not pd_isna(r["pre"]) else (1, r["post"])
-            ax.plot([x], [y], marker=marker, ms=6, mfc="white", mec=PALETTE[color], mew=1.3, ls="none",
+            ax.plot([x], [y], marker=marker, ms=6, mfc="white", mec=c_hex, mew=1.3, ls="none",
                     label=textwrap.fill(f"{r['subject']} ({'post' if x == 0 else 'pre'} missing)", 24), zorder=3)
     ax.set_xticks([0, 1])
     ax.set_xticklabels([pretty_label(roles["pre"]).capitalize(), pretty_label(roles["post"]).capitalize()])
@@ -797,8 +824,8 @@ def plot_paired(derived, roles, width_mm, lang):
     return fig
 
 
-def plot_ranked_counts(derived, roles, width_mm, lang):
-    plt = setup_matplotlib(lang)
+def plot_ranked_counts(derived, roles, width_mm, lang, *, journal=None, palette_name=None, font_mode="reproducible"):
+    plt = setup_matplotlib(lang, journal=journal, font_mode=font_mode)
     count, label, flag = roles["count"], roles["label"], roles.get("flag")
     has_states = "hit_state" in derived.columns
     n = len(derived)
@@ -808,17 +835,19 @@ def plot_ranked_counts(derived, roles, width_mm, lang):
     axes = [fig.add_subplot(1, ncols, i + 1) for i in range(ncols)]
     maximum = float(derived[count].max()) if n else 1.0
     maximum = maximum if maximum > 0 else 1.0
-    handles = [plt.Line2D([], [], marker="s", ls="none", color=PALETTE["blue"], label="not hit" if has_states else "entry"),
+    base_color = _series_color(0, palette_name)
+    hit_color = _series_color(1, palette_name) if palette_name else PALETTE["orange"]
+    handles = [plt.Line2D([], [], marker="s", ls="none", color=base_color, label="not hit" if has_states else "entry"),
                plt.Line2D([], [], marker="x", ls="none", color=PALETTE["muted"], label="ND (0 reads), no rank")]
     if has_states:
-        handles.insert(1, plt.Line2D([], [], marker="s", ls="none", color=PALETTE["orange"], label="hit †"))
+        handles.insert(1, plt.Line2D([], [], marker="s", ls="none", color=hit_color, label="hit †"))
     for ci, ax in enumerate(axes):
         chunk = derived.iloc[ci * per_col:(ci + 1) * per_col]
         ys = list(range(len(chunk)))[::-1]
         for y, (_, r) in zip(ys, chunk.iterrows()):
             state = r["hit_state"] if has_states else None
             hit = bool(state) if state is not None and not pd_isna(state) else False
-            color = PALETTE["orange"] if hit else PALETTE["blue"]
+            color = hit_color if hit else base_color
             if r["not_detected"]:
                 ax.barh(y, 0.03 * maximum, height=0.62, facecolor="none", edgecolor=PALETTE["muted"], hatch="////", lw=0.7)
                 ax.plot([-0.045 * maximum], [y], marker="x", ms=5, color=PALETTE["muted"], mew=1.1, ls="none", clip_on=False, zorder=4)
@@ -862,13 +891,29 @@ def sha256(path):
 
 
 def main():
+    _clinical_tasks = {"group-comparison", "survival", "time-course", "correlation", "roc"}
+    for i, tok in enumerate(sys.argv[1:]):
+        if tok == "--task" and i + 2 < len(sys.argv) and sys.argv[i + 2] in _clinical_tasks:
+            import plot_clinical
+            return plot_clinical.main(sys.argv[1:])
+        if tok.startswith("--task=") and tok.split("=", 1)[1] in _clinical_tasks:
+            import plot_clinical
+            return plot_clinical.main(sys.argv[1:])
+
     parser = argparse.ArgumentParser(description="Design-aware chart suggestion and faithful plotting.")
     parser.add_argument("csv", type=Path)
-    parser.add_argument("--task", default="auto", choices=["auto", "dose-response", "paired", "ranked-counts"])
+    parser.add_argument("--task", default="auto", choices=["auto", "dose-response", "paired", "ranked-counts", *_clinical_tasks])
     parser.add_argument("--suggest", action="store_true", help="print the recommendation only")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--name", default="figure")
-    parser.add_argument("--width-mm", type=float, default=90)
+    parser.add_argument("--journal", default=None, choices=["personal", "nature", "science", "cell", "pnas"],
+                        help="optional target journal preset (sets default single-column width and typography)")
+    parser.add_argument("--column", default="single", choices=["single", "one-and-half", "double", "full"],
+                        help="named journal column width used with --journal when --width-mm is omitted")
+    parser.add_argument("--width-mm", type=float, default=None)
+    parser.add_argument("--palette", default=None, help="palette preset name (e.g. personal, okabe_ito_on_white, tol_muted)")
+    parser.add_argument("--font-mode", default="reproducible", choices=["reproducible", "journal"],
+                        help="reproducible = DejaVu Sans first; journal = Arial/Helvetica first")
     parser.add_argument("--lang", default="en", choices=["en", "zh"])
     parser.add_argument("--unit", help="unit of the response / measurement (e.g. MFI, a.u.); only shown when explicitly known")
     parser.add_argument("--dose-unit", help="dose unit override for the x axis (default: unit parsed from dose column name)")
@@ -879,6 +924,12 @@ def main():
     parser.add_argument("--x", help="dose/concentration column")
     parser.add_argument("--y", help="response column")
     args = parser.parse_args()
+
+    if args.width_mm is None:
+        if args.journal and jp is not None:
+            args.width_mm = jp.resolve_width_mm(args.journal, args.column, default_column="single")
+        else:
+            args.width_mm = 90.0
 
     try:
         df = load(args.csv)
@@ -924,7 +975,9 @@ def main():
         print(json.dumps({"status": "error", "error": f"cannot prepare data: {exc}"}, ensure_ascii=True))
         return 2
     roles["source_note"] = source_note
-    fig = {"dose-response": plot_dose_response, "paired": plot_paired, "ranked-counts": plot_ranked_counts}[task](derived, roles, args.width_mm, args.lang)
+    plot_fn = {"dose-response": plot_dose_response, "paired": plot_paired, "ranked-counts": plot_ranked_counts}[task]
+    fig = plot_fn(derived, roles, args.width_mm, args.lang,
+                  journal=args.journal, palette_name=args.palette, font_mode=args.font_mode)
     # R3-01: output names are used verbatim (no Path.suffix stripping: "Fig.1" stays
     # "Fig.1.svg"); every planned path is compared with the input by resolved path and
     # file identity, and the run refuses before ANY write on a collision.
@@ -948,8 +1001,10 @@ def main():
     qa = None
     qa_script = Path(__file__).resolve().parent / "qa_svg.py"
     if qa_script.is_file():
-        proc = subprocess.run([sys.executable, "-B", str(qa_script), str(out_svg), "--json"],
-                              capture_output=True, text=True, encoding="utf-8", timeout=120)
+        qa_cmd = [sys.executable, "-B", str(qa_script), str(out_svg), "--json"]
+        if args.journal:
+            qa_cmd += ["--journal", args.journal]
+        proc = subprocess.run(qa_cmd, capture_output=True, text=True, encoding="utf-8", timeout=120)
         try:
             qa = {"returncode": proc.returncode, "summary": json.loads(proc.stdout)["summary"], "findings": json.loads(proc.stdout)["findings"]}
         except ValueError:
@@ -960,6 +1015,7 @@ def main():
         "status": status,
         "input": {"path": str(args.csv), "sha256": input_sha, "rows": int(len(df))},
         "task": task, "width_mm": args.width_mm, "lang": args.lang, "unit": args.unit, "dose_unit": args.dose_unit,
+        "journal": args.journal or "personal", "palette": args.palette or "personal", "font_mode": args.font_mode,
         "profile": prof, "design": design, "suggestion": suggestion, "processing_log": processing,
         "exclusions": derived.attrs.get("exclusions", []),
         "source_note": source_note, "synthetic": args.synthetic,

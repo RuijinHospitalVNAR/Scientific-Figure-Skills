@@ -4,6 +4,27 @@
 
 ## [Unreleased]
 
+### P2 科研示意图组件库与 `nature_svg.py` 生物医学图元扩展 · 2026-12-29
+
+- **扩展 `scripts/nature_svg.py`**：新增 `ellipse`、`polygon`、`polyline`、`curved_arrow`、`orthogonal_arrow`、`inhibitory_arrow`（均携带 `data-tip`、`data-qa-arrow="1"` 与可选 `data-target` 元数据）、`badge`（自动测宽 + `data-container`）、`callout`、`multiline_text` 与延迟加载的 `fig.bio` 访问器，100% 保持原 API 向后兼容。
+- **新增零外部依赖生物医学组件库 `scripts/bio_primitives.py`**：提供 4 大类 16 个参数化矢量组件（膜与细胞：`lipid_bilayer`、`cell`、`vesicle`；蛋白/受体/抗体：`gpcr_7tm`、`nanobody`、`antibody_igg`、`g_protein_trimer`、`receptor_rtk`、`protein_complex`；核酸与基因：`dna_helix`、`rna_strand`、`gene_locus`；湿实验与流程：`multiwell_plate`、`funnel_counts`、`checklist`、`schematic_curve_box`），严格遵守 `scientific-grammar.md`（7TM 规范、VHH/VNAR 单域非 Y 型、示意曲线强制 `schematic_note`），内置 `--list` 与 `--demo` 16 组件目录生成器（`qa_svg.py --journal nature` 实测 0 error、0 warning）。
+- **测试与文档**：新增 `tests/regression/test_p2_bio_primitives.py` 并纳入 CI；更新 `SKILL.md`、`references/scientific-grammar.md`、`README.md` 与交付报告 `docs/development/REPORT-P2.md`。
+
+### P1 高频湿实验/临床统计图、生信面板出版级增强与 2D 组图 · 2026-12-29
+
+- **P1-A 湿实验与临床统计图**：新增 `scripts/plot_clinical.py` 并通过 `plot_data.py --task` 透明路由 `group-comparison`（box/violin/bar + 强制独立散点 + 技术复孔先合并 + `--bracket` / Holm 校正 `--stat`）、`survival`（精确 Kaplan–Meier + 删失刻度 + Greenwood 95% CI + 对齐风险表 + 显式 `--logrank`）、`time-course`（SD/SEM/IQR + 个体轨迹 + 缺档断线）、`correlation`（默认不拟合 + 显式 `--trend`）和 `roc`（精确梯形 AUC + 单类别拦截），保持 `summary.json`、`plot_table.csv`、输入防覆盖与 `qa_svg.py` 自检契约。
+- **P1-B 生信面板增强**：`journal_presets.py` 新增 20 色扩展分类调色板 `extended_categorical` 与低饱和度连续色图 `resolve_colormap`（`nature_seq` / `nature_warm`）；`bio_plot.py` 与 `bio_advanced.py` 新增火山图计数图例及无重叠基因标注（`label_genes` / `top_n`）、20 簇 UMAP 与可编辑质心标签（`label_clusters`）、`umap_feature` FeaturePlot、空间图物理比例尺（`scale_bar`）、热图顶部 `col_annotations` 样本注释轨、GSEA `metric` 轨与上游 `nes`/`q` 显示、UpSet `show_set_sizes` 集合规模柱、网络图定量线宽图例及 `layout: "circular"`、细胞通讯顶部气泡面积图例与 `color_by: "q"`。
+- **P1-C 二维与非对称跨格组图**：`compose_svg.py` 新增 `--grid ROWS COLS` 与 `--layout JSON`（支持跨行/跨列矩形布局、L 形非矩形跨格拒绝、可选本地光栅显微/WB 面板 `type: "image"` 叠加可编辑矢量 `scale_bar` / `channels` / `kda_markers`），单行 CLI 与原 `compose()` API 100% 向后兼容。
+- **测试与文档**：新增 `tests/regression/test_p1_capabilities.py`（9 项离线回归）并纳入 CI；更新 `SKILL.md`、`references/`、`README.md` 与交付报告 `docs/development/REPORT-P1.md`。
+
+### P0 多期刊规格预设、统一调色板与无障碍审计（R7 调研落地） · 2026-12-29
+
+- 重新获取 5 个开源科研绘图项目最新源码并完成逐模块实测调研，详见 `docs/development/MODULE-SURVEY-R7.md`。
+- 原样 vendor K-Dense `scientific-visualization`（MIT，`cf1d86a1`）的 `publisher_profiles.json`、`color_palettes.py`、`palette_audit.py`、`_common.py`、`style_presets.py` 并通过 SHA-256 清单校验。
+- 新增统一适配层 `scripts/journal_presets.py`，消除仓库内 4 套分裂调色板，统一支持 `personal`、`nature`、`science`、`cell`、`pnas` 栏宽、字体模式（`reproducible` / `journal`）、面板标签大小写及 WCAG 2.2 / CIE L* 灰度审计。
+- `qa_svg.py` 接通 `--journal`、`--strict-journal`、`--palette` 与 `--audit-accessibility`；`bio_plot.py`、`plot_data.py`、`compose_svg.py` 与 `nature_svg.Figure.from_journal` 接入多期刊预设（默认行为 100% 向后兼容）。
+- 同步修复 `README.md` 状态说明与 `agents/openai.yaml` 的 Illustrator 验证边界口径；新增 `tests/regression/test_p0_journal_presets.py` 并纳入 CI。
+
 ### R6 生信可视化候选版 · 2026-12-29
 
 - 延续 bio_plot.py 命令，新增 heatmap、pca、gsea、upset、network 与 communication，summary.json 的 version 更新为 R6。

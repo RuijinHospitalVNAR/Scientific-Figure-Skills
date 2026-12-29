@@ -30,3 +30,13 @@
 Use one complete multi-basin landscape when a generic energy-refinement illustration is helpful. Show axes or a concise coordinate label, a clearly marked illustrative descent path if useful, and the word “schematic.” Place related software names together under the terrain rather than duplicating tiny wells.
 
 Use a computed surface, structural relaxation trajectory or energy distribution only when the corresponding data are supplied. A smooth illustrative terrain does not establish physical free-energy barriers, thermodynamic stability or calibrated binding affinity.
+
+## Reusable biomedical primitives (`scripts/bio_primitives.py`)
+
+When authoring editable vector schematics with `scripts/nature_svg.py`, prefer the zero-dependency procedural components in `scripts/bio_primitives.py` (accessed via `fig.bio.<component>(...)` or `python -B scripts/bio_primitives.py --list`) so molecular topology stays consistent with the rules above:
+- **Membranes & cells**: `lipid_bilayer` (supports transmembrane `gap` cutouts & polarity labels), `cell`, `vesicle`.
+- **Proteins & immunoglobulins**: `gpcr_7tm` (always 7 TM helices + ECL/ICL loops + optional `highlight_tm`), `nanobody` (single Ig-like VHH/VNAR domain + CDR3 loop, never Y-shaped), `antibody_igg` (full Y-shaped IgG with heavy/light Fab arms), `g_protein_trimer` (`Gα`, `Gβ` 7-blade rosette, `Gγ` ribbon), `receptor_rtk` (monomer/dimer + optional `P` badges), `protein_complex` (edge-to-edge dashed schematic contacts).
+- **Nucleic acids & loci**: `dna_helix`, `rna_strand`, `gene_locus`.
+- **Assays & workflow**: `multiwell_plate`, `funnel_counts`, `checklist`, `schematic_curve_box` (enforces non-empty `schematic_note`).
+- **Connectors (`nature_svg.Figure`)**: `arrow`, `curved_arrow`, `orthogonal_arrow`, `inhibitory_arrow` (all emit `data-tip`, `data-qa-arrow="1"` and optional `data-target` for `qa_svg.py` verification), plus `badge`, `callout`, `multiline_text`.
+

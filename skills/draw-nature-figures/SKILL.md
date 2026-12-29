@@ -1,6 +1,6 @@
 ---
 name: draw-nature-figures
-description: Draw Nature-inspired Schemes, mechanisms, graphical abstracts, workflows and biomedical figures, editable SVG/PDF, and statistical plots (dose-response, paired data, ranked counts). Plot precomputed bioinformatics results (生信可视化, forest plots, GSEA NES, evidence matrices, volcano plots, UMAP, single-cell dot plots, spatial maps, candidate rankings, clustered heatmaps, PCA scores, GSEA running ES, UpSet, multi-omics networks and cell communication). Use when the user asks for Nature 风格科研绘图, 科研示意图, Scheme 图, 机制图, graphic abstract, 多面板组图, or this user's established low-saturation vector style, or asks to draw/plot/select a figure from a CSV table with an explicit figure goal. Use dedicated tools for upstream analyses. Do not trigger for pure translation, plain statistics without a figure, label-only edits to non-figure files, or questions that only mention data in passing.
+description: Draw Nature/Science/Cell-inspired Schemes, mechanisms, graphical abstracts, workflows and biomedical figures, editable SVG/PDF, and statistical plots (dose-response, paired data, ranked counts, group comparison box/violin/bar, Kaplan-Meier survival with risk table, longitudinal time-course, correlation scatter, ROC curves). Plot precomputed bioinformatics results (生信可视化, forest plots, GSEA NES, evidence matrices, annotated volcano plots, 20-cluster UMAP & FeaturePlot, single-cell dot plots, spatial maps with scale bar, candidate rankings, sample-annotated clustered heatmaps, PCA scores, GSEA running ES + metric track, UpSet with set sizes, bipartite/circular multi-omics networks and cell communication). Compose multi-panel 1D/2D/asymmetric figures including optional raster microscopy/blot panels with vector scale bars. Use when the user asks for Nature/Science/Cell 风格科研绘图, 科研示意图, Scheme 图, 机制图, graphic abstract, 多面板组图, or this user's established low-saturation vector style, or asks to draw/plot/select a figure from a CSV table with an explicit figure goal. Use dedicated tools for upstream analyses. Do not trigger for pure translation, plain statistics without a figure, label-only edits to non-figure files, or questions that only mention data in passing.
 ---
 
 # Nature-inspired scientific figures
@@ -13,11 +13,11 @@ Read [visual-spec.md](references/visual-spec.md) before authoring. Use [scientif
 
 | The user provides | Do this | Read |
 | --- | --- | --- |
-| A mechanism, pipeline or story to explain | Draw with `scripts/nature_svg.py`; text-first model boxes; one schematic landscape at most | visual-spec, scientific-grammar |
-| Precomputed bioinformatics results, gene sets or supplied single-cell/spatial coordinates | Use `scripts/bio_plot.py` (R6). Verify the contrast, independent unit, q family and coordinate conventions. Never infer an analysis from a plot. | [bioinformatics.md](references/bioinformatics.md) |
-| A measured table (CSV) and an explicit figure goal (draw / plot / show the relationship, choose the right chart) | `scripts/plot_data.py` (`--suggest` first when only advice is wanted) | [data-plotting.md](references/data-plotting.md) |
+| A mechanism, pipeline or story to explain | Draw with `scripts/nature_svg.py` (`Figure.from_journal(...)` for journal width); text-first model boxes; one schematic landscape at most | visual-spec, scientific-grammar |
+| Precomputed bioinformatics results, gene sets or supplied single-cell/spatial coordinates | Use `scripts/bio_plot.py` (15 panel kinds incl. `umap_feature`, volcano labels, heatmap `col_annotations`, circular network). Verify the contrast, independent unit, q family and coordinate conventions. Never infer an analysis from a plot. | [bioinformatics.md](references/bioinformatics.md) |
+| A measured table (CSV) and an explicit figure goal (dose-response, paired, ranked counts, or wet-lab/clinical `group-comparison`, `survival`, `time-course`, `correlation`, `roc`) | `scripts/plot_data.py` (`--suggest` first when only advice is wanted; `--task <kind>` for clinical/wet-lab plots via `scripts/plot_clinical.py`) | [data-plotting.md](references/data-plotting.md) |
 | An existing figure plus a local instruction | `scripts/edit_svg.py` for the change, then QA; lock untouched groups | [qa.md](references/qa.md) |
-| Several panels to combine | `scripts/compose_svg.py` at a fixed physical width | [composition.md](references/composition.md) |
+| Several panels to combine (single-row, 2D `--grid ROWS COLS`, asymmetric spanning `--layout JSON`, or microscopy/blot raster panels with vector scale bars) | `scripts/compose_svg.py` at a fixed physical width | [composition.md](references/composition.md) |
 | Translation only, statistics without a figure, editing labels in a non-figure file, or data mentioned in passing | Answer without drawing; no figure is produced | — |
 
 Routine layout, spacing, font and colour choices are resolved autonomously; ask only when missing information would change the scientific meaning.
@@ -43,7 +43,7 @@ Routine layout, spacing, font and colour choices are resolved autonomously; ask 
 
 ## Author editable artwork
 
-Prefer native SVG primitives, paths, groups and real `<text>` elements for precise diagrams. Use the bundled `scripts/nature_svg.py` for repeatable palette, typography, arrows, cards, named groups and a schematic energy landscape. Extend the geometry to suit the scientific story; do not treat the helper as a fixed template.
+Prefer native SVG primitives, paths, groups and real `<text>` elements for precise diagrams. Use the bundled `scripts/nature_svg.py` (with `Figure.from_journal(...)`, `curved_arrow`, `orthogonal_arrow`, `inhibitory_arrow`, `badge`, `callout`, `multiline_text`, `card`, `energy_landscape`) together with the 16 reusable biomedical primitives in `scripts/bio_primitives.py` (accessed via `fig.bio.<component>(...)` — run `python -B scripts/bio_primitives.py --list` to inspect `lipid_bilayer`, `gpcr_7tm`, `nanobody`, `antibody_igg`, `g_protein_trimer`, `receptor_rtk`, `cell`, `vesicle`, `protein_complex`, `dna_helix`, `rna_strand`, `gene_locus`, `multiwell_plate`, `funnel_counts`, `checklist`, `schematic_curve_box`). Extend the geometry to suit the scientific story; do not treat any helper as a fixed template.
 
 ```python
 import sys
@@ -51,12 +51,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(SKILL_DIR) / "scripts"))
 from nature_svg import Figure, COLORS
 
-fig = Figure(1600, 900, "Research scheme")
+fig = Figure.from_journal("Research scheme", journal="nature", column="full", aspect=0.56)
 fig.text(60, 80, "Research scheme", size=44, weight=700)
 fig.card(60, 160, 440, 580, "1", "Generate", "Supported inputs", color="blue")   # group id "panel-1"
 fig.text(80, 320, "Output: candidate sequences", size=22)
 fig.card(590, 160, 440, 580, "2", "Assess", "Complex prediction", color="teal")  # group id "panel-2"
-fig.arrow(500, 270, 590, 270, target="panel-2", name="arrow-1-2")               # tip verified against panel-2
+gpcr = fig.bio.gpcr_7tm(700, 420, width=210, height=144, highlight_tm=6)         # 7TM schematic + anchors
+fig.bio.nanobody(gpcr["pocket"][0], gpcr["pocket"][1] - 42, orientation="down")  # single Ig domain
+fig.arrow(500, 270, 590, 270, target="panel-2", name="arrow-1-2")                # tip verified against panel-2
 # Add source-grounded steps, scientific objects and connectors.
 svg_path = fig.save(Path(OUTPUT_DIR) / "research_scheme.svg")
 fig.export(svg_path, formats=("pdf", "png"), png_width=2400)
@@ -77,9 +79,9 @@ Use image generation for requested illustrative raster assets where appropriate,
 
 ## Check and deliver
 
-1. Run `python scripts/qa_svg.py OUTPUT.svg --json` on every SVG, including plots and composites. Fix `duplicate_id`, `no_text`, unintended `raster_image`, and the geometry codes `text_overlap`, `outside_canvas`, `overflow`, `arrow_gap`. Use `--fix` for the deterministic spacing and connector cases, then re-run. Mark intentional overlaps with `data-qa-ignore` rather than ignoring a finding. `check_svg.py` remains the quick structural check. See [qa.md](references/qa.md).
+1. Run `python scripts/qa_svg.py OUTPUT.svg --json` on every SVG, including plots and composites. When targeting a specific venue, pass `--journal nature|science|cell|pnas` (and optionally `--check-palette --audit-accessibility`) to check minimum physical font sizes, canvas width/height snapshots and WCAG/grayscale contrast; use `scripts/journal_presets.py --list` to inspect available journal and palette presets. Fix `duplicate_id`, `no_text`, unintended `raster_image`, and the geometry codes `text_overlap`, `outside_canvas`, `overflow`, `arrow_gap`. Use `--fix` for the deterministic spacing and connector cases, then re-run. Mark intentional overlaps with `data-qa-ignore` rather than ignoring a finding. `check_svg.py` remains the quick structural check. See [qa.md](references/qa.md).
 2. Render the final SVG and inspect the full composition and dense regions. Inspect the actual PDF rendering too when delivering PDF: confirm text remains selectable, fonts display correctly, the page size matches the requested width, and no image has replaced the vector artwork.
 3. Check scientific reading order, arrow directions, complex topology, visible interface relationships, correct units, and labels at the intended scale. Label all hypothetical curves and landscapes as schematic. For data figures, re-read the processing log against the table.
-4. Deliver editable SVG, vector PDF and a high-resolution PNG preview unless the user requests another set. Do not claim editability for rasterized text. Keep source-generating code only when useful to the task.
+4. Deliver editable SVG, vector PDF and a high-resolution PNG preview unless the user requests another set. Do not claim editability for rasterized text or unverified Illustrator import. Keep source-generating code only when useful to the task.
 5. Save user-facing artifacts through the Library workflow and replace existing Library identities when editing. Keep internal previews and QA scratch files transient. Do not save this installed skill separately as an ordinary Library artifact.
 6. State the completed change briefly, show the preview, and link the requested files. Do not expose internal rendering commands or unrelated implementation details.
