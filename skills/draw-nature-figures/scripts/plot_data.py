@@ -891,9 +891,18 @@ def sha256(path):
 
 
 def main():
+    _clinical_tasks = {"group-comparison", "survival", "time-course", "correlation", "roc"}
+    for i, tok in enumerate(sys.argv[1:]):
+        if tok == "--task" and i + 2 < len(sys.argv) and sys.argv[i + 2] in _clinical_tasks:
+            import plot_clinical
+            return plot_clinical.main(sys.argv[1:])
+        if tok.startswith("--task=") and tok.split("=", 1)[1] in _clinical_tasks:
+            import plot_clinical
+            return plot_clinical.main(sys.argv[1:])
+
     parser = argparse.ArgumentParser(description="Design-aware chart suggestion and faithful plotting.")
     parser.add_argument("csv", type=Path)
-    parser.add_argument("--task", default="auto", choices=["auto", "dose-response", "paired", "ranked-counts"])
+    parser.add_argument("--task", default="auto", choices=["auto", "dose-response", "paired", "ranked-counts", *_clinical_tasks])
     parser.add_argument("--suggest", action="store_true", help="print the recommendation only")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--name", default="figure")

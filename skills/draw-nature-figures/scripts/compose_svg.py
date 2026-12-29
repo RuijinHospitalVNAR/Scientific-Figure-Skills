@@ -376,6 +376,389 @@ def compose(panels, labels, width_mm, gutter_mm, relative, titles, title_mm, lab
     return out, info
 
 
+def _load_raster_panel(path):
+    """Load a local raster image (PNG/JPEG/TIFF/WEBP) as base64 data URI + aspect ratio."""
+    import base64
+    import io
+    ext = path.suffix.lower()
+    if ext not in (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".webp"):
+        raise ValueError(f"{path.name}: unsupported image format '{ext}' (use PNG/JPEG/TIFF/WEBP)")
+    raw = path.read_bytes()
+    try:
+        from PIL import Image
+    except ImportError as exc:
+        raise ValueError("Pillow is required to embed raster image panels") from exc
+    with Image.open(io.BytesIO(raw)) as im:
+        px_w, px_h = im.size
+        if px_w <= 0 or px_h <= 0:
+            raise ValueError(f"{path.name}: invalid image dimensions")
+        if ext in (".jpg", ".jpeg"):
+            mime, payload = "image/jpeg", raw
+        elif ext == ".png":
+            mime, payload = "image/png", raw
+        else:
+            buf = io.BytesIO()
+            im.convert("RGBA" if "A" in im.getbands() else "RGB").save(buf, format="PNG")
+            mime, payload = "image/png", buf.getvalue()
+    b64 = base64.b64encode(payload).decode("ascii")
+    return {
+        "kind": "image",
+        "path": str(path),
+        "data_uri": f"data:{mime};base64,{b64}",
+        "px_size": [px_w, px_h],
+        "aspect": px_w / px_h,
+    }
+
+
+def _build_raster_panel_svg(item, label, x_mm, y_mm, w_mm, h_mm):
+    """Create a nested <svg> for a raster panel with optional vector scale bar, channels, and kDa markers."""
+    panel_root_id = f"panel-{label}"
+    sub = ET.Element(f"{{{SVG_NS}}}svg", {
+        "id": panel_root_id,
+        "x": f"{x_mm:.3f}", "y": f"{y_mm:.3f}",
+        "width": f"{w_mm:.3f}", "height": f"{h_mm:.3f}",
+        "viewBox": f"0 0 {w_mm:.3f} {h_mm:.3f}",
+    })
+    ET.SubElement(sub, f"{{{SVG_NS}}}image", {
+        "id": f"{label}-img",
+        "x": "0", "y": "0", "width": f"{w_mm:.3f}", "height": f"{h_mm:.3f}",
+        "preserveAspectRatio": "xMidYMid meet",
+        "href": item["data_uri"],
+    })
+    ET.SubElement(sub, f"{{{SVG_NS}}}rect", {
+        "id": f"{label}-frame",
+        "x": "0", "y": "0", "width": f"{w_mm:.3f}", "height": f"{h_mm:.3f}",
+        "fill": "none", "stroke": "#CBD5DF", "stroke-width": "0.2",
+    })
+    # Optional fluorescence/IF channel labels (vector text along top-left inside panel)
+    channels = item.get("channels") or []
+    if channels:
+        if not isinstance(channels, list):
+            raise ValueError(f"panel '{label}': channels must be a list")
+        cx = 1.8
+        cy = 3.4
+        font_mm = 2.2
+        for ci, ch in enumerate(channels):
+            if not isinstance(ch, dict) or not str(ch.get("text", "")).strip():
+                raise ValueError(f"panel '{label}': each channel needs a non-empty 'text'")
+            txt = str(ch["text"]).strip()
+            color = str(ch.get("color", "#FFFFFF"))
+            tw = estimate_text_mm(txt, font_mm)
+            ET.SubElement(sub, f"{{{SVG_NS}}}rect", {
+                "id": f"{label}-ch-bg-{ci + 1}",
+                "x": f"{cx - 0.7:.3f}", "y": f"{cy - font_mm * 0.95:.3f}",
+                "width": f"{tw + 1.4:.3f}", "height": f"{font_mm * 1.25:.3f}",
+                "rx": "0.4", "fill": "#111820", "fill-opacity": "0.65",
+            })
+            ET.SubElement(sub, f"{{{SVG_NS}}}text", {
+                "id": f"{label}-ch-{ci + 1}",
+                "x": f"{cx:.3f}", "y": f"{cy:.3f}",
+                "font-size": f"{font_mm:.2f}", "font-weight": "700", "fill": color,
+            }).text = txt
+            cx += tw + 2.6
+    # Optional physical scale bar (vector rect + label)
+    sb = item.get("scale_bar")
+    if sb:
+        if not isinstance(sb, dict) or "label" not in sb:
+            raise ValueError(f"panel '{label}': scale_bar needs 'label' and 'fraction' (or 'width_mm')")
+        sb_label = str(sb["label"]).strip()
+        if not sb_label:
+            raise ValueError(f"panel '{label}': scale_bar.label cannot be empty")
+        if "width_mm" in sb:
+            bar_w = float(sb["width_mm"])
+        else:
+            frac = float(sb.get("fraction", 0.2))
+            if not (0 < frac <= 0.6):
+                raise ValueError(f"panel '{label}': scale_bar.fraction must be in (0, 0.6]")
+            bar_w = w_mm * frac
+        if not (0 < bar_w < w_mm * 0.85):
+            raise ValueError(f"panel '{label}': scale_bar width out of bounds")
+        bar_h = float(sb.get("thickness_mm", 0.85))
+        color = str(sb.get("color", "#FFFFFF"))
+        pos = str(sb.get("position", "bottom-right"))
+        pad = 2.2
+        bx = pad if "left" in pos else max(pad, w_mm - pad - bar_w)
+        by = (pad + 2.8) if "top" in pos else max(pad, h_mm - pad - bar_h)
+        ET.SubElement(sub, f"{{{SVG_NS}}}rect", {
+            "id": f"{label}-scalebar-bar",
+            "x": f"{bx:.3f}", "y": f"{by:.3f}",
+            "width": f"{bar_w:.3f}", "height": f"{bar_h:.3f}",
+            "fill": color,
+        })
+        ET.SubElement(sub, f"{{{SVG_NS}}}text", {
+            "id": f"{label}-scalebar-label",
+            "x": f"{bx + bar_w / 2.0:.3f}", "y": f"{by - 0.9:.3f}",
+            "font-size": "2.20", "font-weight": "700", "text-anchor": "middle", "fill": color,
+        }).text = sb_label
+    # Optional Western blot kDa markers (vector tick + label on left edge)
+    markers = item.get("kda_markers") or []
+    if markers:
+        if not isinstance(markers, list):
+            raise ValueError(f"panel '{label}': kda_markers must be a list")
+        for mi, mk in enumerate(markers):
+            if not isinstance(mk, dict) or "y_frac" not in mk or "label" not in mk:
+                raise ValueError(f"panel '{label}': each kda_marker needs 'y_frac' and 'label'")
+            yf = float(mk["y_frac"])
+            if not (0.02 <= yf <= 0.98):
+                raise ValueError(f"panel '{label}': kda_marker y_frac must be in [0.02, 0.98]")
+            ym = yf * h_mm
+            mtxt = str(mk["label"]).strip()
+            color = str(mk.get("color", INK))
+            ET.SubElement(sub, f"{{{SVG_NS}}}line", {
+                "id": f"{label}-kda-tick-{mi + 1}",
+                "x1": "0", "y1": f"{ym:.3f}", "x2": "1.6", "y2": f"{ym:.3f}",
+                "stroke": color, "stroke-width": "0.35",
+            })
+            ET.SubElement(sub, f"{{{SVG_NS}}}text", {
+                "id": f"{label}-kda-{mi + 1}",
+                "x": "2.1", "y": f"{ym + 0.75:.3f}",
+                "font-size": "2.10", "font-weight": "600", "fill": color,
+            }).text = mtxt
+    return sub
+
+
+def _validate_clean_labels(labels):
+    clean = []
+    for lab in labels:
+        lab = str(lab)
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+", lab):
+            raise ValueError(f"label {lab!r} must contain only letters, digits, '_', '.' or '-' for safe SVG ids")
+        clean.append(lab)
+    if len(set(clean)) != len(clean):
+        raise ValueError("panel labels must be unique")
+    return clean
+
+
+def compose_layout(grid, panel_map, width_mm, gutter_mm, row_gutter_mm, margin_mm,
+                   title_mm, label_mm, col_weights=None, row_weights=None, equal_row_height=False):
+    """Compose SVG and optional raster panels onto a 2D rectangular or asymmetric spanning grid."""
+    if not isinstance(grid, list) or not grid or not all(isinstance(r, list) and r for r in grid):
+        raise ValueError("grid must be a non-empty 2D list of panel keys")
+    n_rows = len(grid)
+    n_cols = len(grid[0])
+    if any(len(r) != n_cols for r in grid):
+        raise ValueError("every row in grid must have the same number of columns")
+    if width_mm <= 0 or title_mm <= 0 or label_mm <= 0:
+        raise ValueError("width_mm, title_mm and label_mm must be positive")
+    if gutter_mm < 0 or row_gutter_mm < 0 or margin_mm < 0:
+        raise ValueError("gutter_mm, row_gutter_mm and margin_mm must be non-negative")
+
+    col_w_weights = list(col_weights) if col_weights is not None else [1.0] * n_cols
+    row_h_weights = list(row_weights) if row_weights is not None else [1.0] * n_rows
+    if len(col_w_weights) != n_cols or any(not isinstance(w, (int, float)) or w <= 0 for w in col_w_weights):
+        raise ValueError(f"col_weights must have {n_cols} positive numbers")
+    if len(row_h_weights) != n_rows or any(not isinstance(w, (int, float)) or w <= 0 for w in row_h_weights):
+        raise ValueError(f"row_weights must have {n_rows} positive numbers")
+
+    # Parse spans and enforce contiguous rectangles
+    cells_by_key = {}
+    key_order = []
+    for r in range(n_rows):
+        for c in range(n_cols):
+            cell = grid[r][c]
+            if cell is None or str(cell).strip() in ("", "."):
+                continue
+            k = str(cell)
+            if k not in cells_by_key:
+                cells_by_key[k] = []
+                key_order.append(k)
+            cells_by_key[k].append((r, c))
+    if not key_order:
+        raise ValueError("grid contains no panel keys")
+    missing_keys = [k for k in key_order if k not in panel_map]
+    if missing_keys:
+        raise ValueError(f"grid references unknown panel keys: {missing_keys}")
+    unused_keys = [k for k in panel_map if k not in cells_by_key]
+    if unused_keys:
+        raise ValueError(f"panels defined but not placed in grid: {unused_keys}")
+
+    spans = {}
+    for k in key_order:
+        coords = cells_by_key[k]
+        rs = [r for r, _ in coords]
+        cs = [c for _, c in coords]
+        r0, r1, c0, c1 = min(rs), max(rs), min(cs), max(cs)
+        expected_cells = (r1 - r0 + 1) * (c1 - c0 + 1)
+        if len(coords) != expected_cells:
+            raise ValueError(f"panel '{k}' has a non-rectangular or disjoint span in grid")
+        spans[k] = (r0, r1, c0, c1)
+
+    labels_list = _validate_clean_labels([panel_map[k]["label"] for k in key_order])
+    for k, lab in zip(key_order, labels_list):
+        panel_map[k]["label"] = lab
+
+    avail_w = width_mm - margin_mm * 2 - gutter_mm * (n_cols - 1)
+    if avail_w <= 0:
+        raise ValueError(f"available panel width is {avail_w:.3f} mm; increase width_mm or reduce margins/gutter")
+    total_cw = sum(col_w_weights)
+    col_w = [avail_w * w / total_cw for w in col_w_weights]
+    col_x = []
+    cx = margin_mm
+    for w in col_w:
+        col_x.append(cx)
+        cx += w + gutter_mm
+
+    # Inspect panel geometries
+    geos = {}
+    for k in key_order:
+        item = panel_map[k]
+        if item["kind"] == "svg":
+            refuse_untrusted(item["root"], item["path"])
+            geos[k] = panel_geometry(item["root"], item["path"])
+        else:
+            geos[k] = {"aspect": item["aspect"], "px_size": item["px_size"]}
+
+    # Title wrapping and per-row label bands
+    warnings = []
+    wrapped = {}
+    row_max_title_lines = [0] * n_rows
+    for k in key_order:
+        r0, _r1, c0, c1 = spans[k]
+        box_w = sum(col_w[c0:c1 + 1]) + gutter_mm * (c1 - c0)
+        title = panel_map[k].get("title", "") or ""
+        max_tw = max(1.0, box_w - label_mm * 0.9)
+        tlines = wrap_title_mm(title, max_tw, title_mm) if title else []
+        if tlines and any(estimate_text_mm(ln, title_mm) > box_w for ln in tlines):
+            warnings.append(f"title '{title[:40]}' exceeds panel width even after wrapping; consider a shorter title")
+        wrapped[k] = tlines
+        row_max_title_lines[r0] = max(row_max_title_lines[r0], len(tlines))
+
+    row_label_band = []
+    for r in range(n_rows):
+        has_panel_start = any(spans[k][0] == r for k in key_order)
+        if not has_panel_start:
+            row_label_band.append(0.0)
+        elif row_max_title_lines[r]:
+            row_label_band.append(label_mm * 1.1 + (row_max_title_lines[r] - 1) * title_mm * 1.3 + title_mm * 0.65 + 1.8)
+        else:
+            row_label_band.append(label_mm * 1.5)
+
+    # Compute row heights: first single-row panels, then expand if multi-row spanning panels need more height
+    row_h = [0.0] * n_rows
+    for k in key_order:
+        r0, r1, c0, c1 = spans[k]
+        if r0 == r1:
+            box_w = sum(col_w[c0:c1 + 1]) + gutter_mm * (c1 - c0)
+            nat_h = box_w / geos[k]["aspect"]
+            if equal_row_height and row_h[r0] > 0:
+                row_h[r0] = min(row_h[r0], nat_h)
+            else:
+                row_h[r0] = max(row_h[r0], nat_h)
+
+    positive_rows = [h for h in row_h if h > 0]
+    fallback_h = (sum(positive_rows) / len(positive_rows)) if positive_rows else (avail_w / n_cols / 1.35)
+    for r in range(n_rows):
+        if row_h[r] <= 0:
+            row_h[r] = fallback_h * (row_h_weights[r] / (sum(row_h_weights) / n_rows))
+
+    for k in key_order:
+        r0, r1, c0, c1 = spans[k]
+        if r1 > r0:
+            box_w = sum(col_w[c0:c1 + 1]) + gutter_mm * (c1 - c0)
+            nat_h = box_w / geos[k]["aspect"]
+            span_h = sum(row_h[r0:r1 + 1]) + sum(row_label_band[r0 + 1:r1 + 1]) + row_gutter_mm * (r1 - r0)
+            if nat_h > span_h:
+                deficit = nat_h - span_h
+                w_slice = row_h_weights[r0:r1 + 1]
+                w_sum = sum(w_slice)
+                for rr, ww in zip(range(r0, r1 + 1), w_slice):
+                    row_h[rr] += deficit * ww / w_sum
+
+    row_y = []
+    cy = margin_mm
+    for r in range(n_rows):
+        row_y.append(cy)
+        cy += row_label_band[r] + row_h[r] + (row_gutter_mm if r < n_rows - 1 else 0.0)
+    total_h = cy + margin_mm
+
+    out = ET.Element(f"{{{SVG_NS}}}svg", {
+        "width": f"{width_mm:g}mm", "height": f"{total_h:.3f}mm",
+        "viewBox": f"0 0 {width_mm:g} {total_h:.3f}",
+        "font-family": LABEL_FONT,
+    })
+    ET.SubElement(out, f"{{{SVG_NS}}}title").text = "Composite figure"
+    ET.SubElement(out, f"{{{SVG_NS}}}rect", {"width": f"{width_mm:g}", "height": f"{total_h:.3f}", "fill": "#FFFFFF"})
+
+    layout_panels = []
+    raster_count = 0
+    for k in key_order:
+        item = panel_map[k]
+        label = item["label"]
+        title = item.get("title", "") or ""
+        tlines = wrapped[k]
+        r0, r1, c0, c1 = spans[k]
+        box_x = col_x[c0]
+        box_w = sum(col_w[c0:c1 + 1]) + gutter_mm * (c1 - c0)
+        box_y = row_y[r0] + row_label_band[r0]
+        span_h = sum(row_h[r0:r1 + 1]) + sum(row_label_band[r0 + 1:r1 + 1]) + row_gutter_mm * (r1 - r0)
+        aspect = geos[k]["aspect"]
+        if box_w / max(span_h, 1e-6) > aspect:
+            h_draw = span_h
+            w_draw = span_h * aspect
+        else:
+            w_draw = box_w
+            h_draw = box_w / aspect
+
+        panel_root_id = f"panel-{label}"
+        ids_rewritten = 0
+        if item["kind"] == "svg":
+            prefix = f"{label}-"
+            root = copy.deepcopy(item["root"])
+            mapping = rewrite_ids(root, prefix, root_id=panel_root_id, scope=panel_root_id)
+            ids_rewritten = len(mapping)
+            root.set("x", f"{box_x:.3f}")
+            root.set("y", f"{box_y:.3f}")
+            root.set("width", f"{w_draw:.3f}")
+            root.set("height", f"{h_draw:.3f}")
+            root.set("viewBox", " ".join(f"{v:g}" for v in geos[k]["viewBox"]))
+            root.attrib.pop("version", None)
+            out.append(root)
+        else:
+            raster_count += 1
+            sub = _build_raster_panel_svg(item, label, box_x, box_y, w_draw, h_draw)
+            out.append(sub)
+
+        label_base = row_y[r0] + label_mm * 1.1
+        ET.SubElement(out, f"{{{SVG_NS}}}text", {
+            "id": f"label-{label}", "x": f"{box_x:.3f}", "y": f"{label_base:.3f}",
+            "font-size": f"{label_mm:.2f}", "font-weight": "700", "fill": INK,
+        }).text = label
+        if title and tlines:
+            for li, line in enumerate(tlines):
+                ET.SubElement(out, f"{{{SVG_NS}}}text", {
+                    "id": f"title-{label}" + (f"-{li + 1}" if len(tlines) > 1 else ""),
+                    "x": f"{box_x + label_mm * 0.9:.3f}",
+                    "y": f"{label_base + li * title_mm * 1.3:.3f}",
+                    "font-size": f"{title_mm:.2f}", "font-weight": "400", "fill": MUTED,
+                }).text = line
+
+        layout_panels.append({
+            "key": k, "label": label, "id": panel_root_id, "kind": item["kind"],
+            "grid_span": {"row_start": r0, "row_end": r1, "col_start": c0, "col_end": c1},
+            "x_mm": round(box_x, 3), "y_mm": round(box_y, 3),
+            "width_mm": round(w_draw, 3), "height_mm": round(h_draw, 3),
+            "slot_width_mm": round(box_w, 3), "slot_height_mm": round(span_h, 3),
+            "aspect": round(aspect, 4), "ids_rewritten": ids_rewritten,
+            "title_lines": len(tlines), "title_text": title,
+        })
+
+    info = {
+        "mode": "grid-2d",
+        "rows": n_rows, "cols": n_cols,
+        "width_mm": width_mm, "height_mm": round(total_h, 3),
+        "panels": layout_panels,
+        "col_widths_mm": [round(w, 3) for w in col_w],
+        "row_heights_mm": [round(h, 3) for h in row_h],
+        "row_label_bands_mm": [round(b, 3) for b in row_label_band],
+        "gutter_mm": gutter_mm, "row_gutter_mm": row_gutter_mm, "margin_mm": margin_mm,
+        "label_mm": label_mm, "title_mm": title_mm,
+        "equal_height": bool(equal_row_height),
+        "raster_panels": raster_count,
+        "warnings": warnings,
+    }
+    return out, info
+
+
 def verify(svg_path, panel_texts, expect_colors):
     result = {"svg": str(svg_path)}
     root = ET.parse(svg_path).getroot()
@@ -447,9 +830,29 @@ def verify(svg_path, panel_texts, expect_colors):
     return result
 
 
+def _check_output_collisions(planned_outputs, input_hashes):
+    for output in planned_outputs:
+        for src_path in {Path(k) for k in input_hashes}:
+            collision = output == src_path
+            if not collision and output.exists() and src_path.exists():
+                try:
+                    collision = os.path.samefile(output, src_path)
+                except OSError:
+                    collision = False
+            if collision:
+                raise ValueError(
+                    f"refusing to write: output '{output}' is the same file as input panel '{src_path}'. "
+                    "Choose a different --name or --out; the input was NOT modified")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Compose editable SVG panels at a fixed physical width.")
-    parser.add_argument("--panels", type=Path, nargs="+", required=True)
+    parser.add_argument("--panels", type=Path, nargs="+", default=None,
+                        help="input SVG panel paths (single-row or with --grid ROWS COLS)")
+    parser.add_argument("--grid", type=int, nargs=2, metavar=("ROWS", "COLS"), default=None,
+                        help="arrange --panels into a regular ROWS x COLS 2D grid")
+    parser.add_argument("--layout", type=Path, default=None,
+                        help="JSON specification for 2D asymmetric spanning layouts and optional raster image panels")
     parser.add_argument("--labels", nargs="+", default=None)
     parser.add_argument("--titles", nargs="*", default=None)
     parser.add_argument("--journal", default=None, choices=["personal", "nature", "science", "cell", "pnas"],
@@ -457,8 +860,9 @@ def main():
     parser.add_argument("--column", default="full", choices=["single", "one-and-half", "double", "full"],
                         help="column width preset used with --journal when --width-mm is omitted (default: full)")
     parser.add_argument("--width-mm", type=float, default=None)
-    parser.add_argument("--gutter-mm", type=float, default=4)
-    parser.add_argument("--margin-mm", type=float, default=2)
+    parser.add_argument("--gutter-mm", type=float, default=None)
+    parser.add_argument("--row-gutter-mm", type=float, default=None)
+    parser.add_argument("--margin-mm", type=float, default=None)
     parser.add_argument("--relative-widths", type=float, nargs="+", default=None)
     parser.add_argument("--equal-height", action="store_true", help="share one panel height; widths follow aspect ratios")
     parser.add_argument("--label-mm", type=float, default=None)
@@ -469,62 +873,165 @@ def main():
     parser.add_argument("--png-width", type=int, default=2400)
     args = parser.parse_args()
 
-    journal_spec = None
-    if args.journal:
-        import journal_presets as jp
-        journal_spec = jp.get_journal_spec(args.journal)
-        if args.width_mm is None:
-            args.width_mm = jp.resolve_width_mm(args.journal, args.column, default_column="full")
-        if args.label_mm is None:
-            args.label_mm = float(journal_spec["panel_label_mm"])
-        if args.title_mm is None:
-            args.title_mm = float(journal_spec["title_mm"])
-        labels = args.labels or [jp.panel_label_for(i, args.journal) for i in range(len(args.panels))]
-    else:
-        if args.width_mm is None:
-            args.width_mm = 180.0
-        if args.label_mm is None:
-            args.label_mm = 3.5
-        if args.title_mm is None:
-            args.title_mm = 2.8
-        labels = args.labels or [chr(ord("a") + i) for i in range(len(args.panels))]
-    titles = list(args.titles) if args.titles is not None else []
-    titles += [""] * (len(args.panels) - len(titles))
-    relative = args.relative_widths or [1.0] * len(args.panels)
-    panels = []
+    if bool(args.panels) == bool(args.layout):
+        parser.error("provide either --panels or --layout (mutually exclusive)")
+    if args.layout and args.grid:
+        parser.error("--grid cannot be combined with --layout")
+
+    hashlib = __import__("hashlib")
     input_hashes = {}
+    input_list = []
+    panel_roots_for_text = []
+    labels = []
+
+    planned_outputs = [args.out.resolve() / f"{args.name}.svg"]
+    planned_outputs += [args.out.resolve() / f"{args.name}.{ext}" for ext in args.export]
+    planned_outputs.append(args.out.resolve() / f"{args.name}_compose.json")
+
     try:
-        if len(labels) != len(args.panels):
-            raise ValueError("--panels and --labels must have the same count")
-        for path in args.panels:
-            if not path.is_file():
-                raise ValueError(f"missing panel: {path}")
-            root = ET.parse(path).getroot()
-            if local(root.tag) != "svg":
-                raise ValueError(f"{path.name}: root is not svg")
-            refuse_untrusted(root, path)
-            panels.append((path, root))
-            # R2-01: record the input hash at READ time; re-verified after any write below.
-            input_hashes[str(path.resolve())] = __import__("hashlib").sha256(path.read_bytes()).hexdigest()
-        # R2-01: refuse before writing anything when an output would collide with an input
-        # (same resolved path, an existing symlink/hardlink identity, or the same file).
-        planned_outputs = [args.out.resolve() / f"{args.name}.svg"]
-        planned_outputs += [args.out.resolve() / f"{args.name}.{ext}" for ext in args.export]
-        planned_outputs.append(args.out.resolve() / f"{args.name}_compose.json")
-        for output in planned_outputs:
-            for src_path in {Path(k) for k in input_hashes}:
-                collision = output == src_path
-                if not collision and output.exists() and src_path.exists():
-                    try:
-                        collision = os.path.samefile(output, src_path)
-                    except OSError:
-                        collision = False
-                if collision:
-                    raise ValueError(
-                        f"refusing to write: output '{output}' is the same file as input panel '{src_path}'. "
-                        "Choose a different --name or --out; the input was NOT modified")
-        out, layout = compose(panels, labels, args.width_mm, args.gutter_mm, relative, titles,
-                              args.title_mm, args.label_mm, args.margin_mm, args.equal_height)
+        if args.layout:
+            if not args.layout.is_file():
+                raise ValueError(f"missing layout file: {args.layout}")
+            layout_raw = args.layout.read_bytes()
+            input_hashes[str(args.layout.resolve())] = hashlib.sha256(layout_raw).hexdigest()
+            cfg = json.loads(layout_raw.decode("utf-8-sig"))
+            if not isinstance(cfg, dict) or "grid" not in cfg or "panels" not in cfg:
+                raise ValueError("layout JSON must be an object containing 'grid' and 'panels'")
+            base_dir = args.layout.resolve().parent
+            journal = args.journal or cfg.get("journal")
+            column = args.column if args.column != "full" else cfg.get("column", "full")
+            width_mm = args.width_mm if args.width_mm is not None else cfg.get("width_mm")
+            label_mm = args.label_mm if args.label_mm is not None else cfg.get("label_mm")
+            title_mm = args.title_mm if args.title_mm is not None else cfg.get("title_mm")
+            gutter_mm = float(args.gutter_mm if args.gutter_mm is not None else cfg.get("gutter_mm", 4.0))
+            row_gutter_mm = float(args.row_gutter_mm if args.row_gutter_mm is not None else cfg.get("row_gutter_mm", gutter_mm))
+            margin_mm = float(args.margin_mm if args.margin_mm is not None else cfg.get("margin_mm", 2.0))
+
+            jp_mod = None
+            if journal:
+                import journal_presets as jp_mod
+                jspec = jp_mod.get_journal_spec(journal)
+                if width_mm is None:
+                    width_mm = jp_mod.resolve_width_mm(journal, column, default_column="full")
+                if label_mm is None:
+                    label_mm = float(jspec["panel_label_mm"])
+                if title_mm is None:
+                    title_mm = float(jspec["title_mm"])
+            else:
+                width_mm = float(width_mm) if width_mm is not None else 180.0
+                label_mm = float(label_mm) if label_mm is not None else 3.5
+                title_mm = float(title_mm) if title_mm is not None else 2.8
+
+            raw_panels = cfg["panels"]
+            if not isinstance(raw_panels, dict) or not raw_panels:
+                raise ValueError("layout JSON 'panels' must be a non-empty object")
+            panel_map = {}
+            for idx, (k, pspec) in enumerate(raw_panels.items()):
+                if not isinstance(pspec, dict) or not pspec.get("file"):
+                    raise ValueError(f"layout panel '{k}' must specify 'file'")
+                fpath = Path(pspec["file"])
+                if not fpath.is_absolute():
+                    fpath = base_dir / fpath
+                if not fpath.is_file():
+                    raise ValueError(f"missing panel file for '{k}': {fpath}")
+                input_hashes[str(fpath.resolve())] = hashlib.sha256(fpath.read_bytes()).hexdigest()
+                input_list.append(str(fpath))
+                pkind = str(pspec.get("type", "svg")).lower()
+                default_label = jp_mod.panel_label_for(idx, journal) if jp_mod else chr(ord("a") + idx)
+                lab = str(pspec.get("label", default_label))
+                title = str(pspec.get("title", "") or "")
+                if pkind == "svg":
+                    root = ET.parse(fpath).getroot()
+                    if local(root.tag) != "svg":
+                        raise ValueError(f"{fpath.name}: root is not svg")
+                    refuse_untrusted(root, fpath)
+                    panel_roots_for_text.append(root)
+                    panel_map[str(k)] = {"kind": "svg", "path": fpath, "root": root, "label": lab, "title": title}
+                elif pkind == "image":
+                    info_img = _load_raster_panel(fpath)
+                    info_img.update({
+                        "label": lab, "title": title,
+                        "scale_bar": pspec.get("scale_bar"),
+                        "channels": pspec.get("channels"),
+                        "kda_markers": pspec.get("kda_markers"),
+                    })
+                    panel_map[str(k)] = info_img
+                else:
+                    raise ValueError(f"layout panel '{k}': unsupported type '{pkind}' (use 'svg' or 'image')")
+            _check_output_collisions(planned_outputs, input_hashes)
+            out, layout = compose_layout(
+                cfg["grid"], panel_map, float(width_mm), gutter_mm, row_gutter_mm, margin_mm,
+                float(title_mm), float(label_mm),
+                col_weights=cfg.get("col_weights"), row_weights=cfg.get("row_weights"),
+                equal_row_height=bool(args.equal_height or cfg.get("equal_height", False)),
+            )
+            labels = [p["label"] for p in layout["panels"]]
+        else:
+            gutter_mm = float(args.gutter_mm if args.gutter_mm is not None else 4.0)
+            row_gutter_mm = float(args.row_gutter_mm if args.row_gutter_mm is not None else gutter_mm)
+            margin_mm = float(args.margin_mm if args.margin_mm is not None else 2.0)
+            if args.journal:
+                import journal_presets as jp
+                journal_spec = jp.get_journal_spec(args.journal)
+                width_mm = args.width_mm if args.width_mm is not None else jp.resolve_width_mm(args.journal, args.column, default_column="full")
+                label_mm = args.label_mm if args.label_mm is not None else float(journal_spec["panel_label_mm"])
+                title_mm = args.title_mm if args.title_mm is not None else float(journal_spec["title_mm"])
+                labels = args.labels or [jp.panel_label_for(i, args.journal) for i in range(len(args.panels))]
+            else:
+                width_mm = args.width_mm if args.width_mm is not None else 180.0
+                label_mm = args.label_mm if args.label_mm is not None else 3.5
+                title_mm = args.title_mm if args.title_mm is not None else 2.8
+                labels = args.labels or [chr(ord("a") + i) for i in range(len(args.panels))]
+            titles = list(args.titles) if args.titles is not None else []
+            titles += [""] * (len(args.panels) - len(titles))
+            if len(labels) != len(args.panels):
+                raise ValueError("--panels and --labels must have the same count")
+            panels = []
+            for path in args.panels:
+                if not path.is_file():
+                    raise ValueError(f"missing panel: {path}")
+                root = ET.parse(path).getroot()
+                if local(root.tag) != "svg":
+                    raise ValueError(f"{path.name}: root is not svg")
+                refuse_untrusted(root, path)
+                panels.append((path, root))
+                panel_roots_for_text.append(root)
+                input_list.append(str(path))
+                input_hashes[str(path.resolve())] = hashlib.sha256(path.read_bytes()).hexdigest()
+            _check_output_collisions(planned_outputs, input_hashes)
+            if args.grid:
+                n_rows, n_cols = args.grid
+                if n_rows < 1 or n_cols < 1:
+                    raise ValueError("--grid ROWS COLS must be positive integers")
+                if len(panels) > n_rows * n_cols:
+                    raise ValueError(f"--grid {n_rows} {n_cols} has {n_rows * n_cols} slots for {len(panels)} panels")
+                grid_keys = []
+                panel_map = {}
+                idx = 0
+                for r in range(n_rows):
+                    row = []
+                    for c in range(n_cols):
+                        if idx < len(panels):
+                            k = f"p{idx}"
+                            row.append(k)
+                            panel_map[k] = {
+                                "kind": "svg", "path": panels[idx][0], "root": panels[idx][1],
+                                "label": labels[idx], "title": titles[idx],
+                            }
+                            idx += 1
+                        else:
+                            row.append(None)
+                    grid_keys.append(row)
+                col_weights = args.relative_widths if args.relative_widths is not None else None
+                out, layout = compose_layout(
+                    grid_keys, panel_map, float(width_mm), gutter_mm, row_gutter_mm, margin_mm,
+                    float(title_mm), float(label_mm),
+                    col_weights=col_weights, equal_row_height=args.equal_height,
+                )
+            else:
+                relative = args.relative_widths or [1.0] * len(args.panels)
+                out, layout = compose(panels, labels, float(width_mm), gutter_mm, relative, titles,
+                                      float(title_mm), float(label_mm), margin_mm, args.equal_height)
     except ValueError as exc:
         parser.error(str(exc))
         return 2
@@ -542,17 +1049,17 @@ def main():
             export_note = f"export failed: {exc}"
             log("[compose]", export_note)
     panel_texts = list(labels)
-    for root in [p[1] for p in panels]:
+    for root in panel_roots_for_text:
         panel_texts += ["".join(el.itertext()).strip() for el in root.iter() if local(el.tag) == "text" and "".join(el.itertext()).strip()][:3]
     verification = verify(svg_path, panel_texts[:12], {"blue": "#527FA2", "purple": "#7C6BA3", "orange": "#C99455", "teal": "#58948D"})
     verification["export_note"] = export_note
     # R2-01: verify every input is byte-identical after writing the outputs.
     modified_inputs = [p for p, digest in input_hashes.items()
-                       if not Path(p).is_file() or __import__("hashlib").sha256(Path(p).read_bytes()).hexdigest() != digest]
+                       if not Path(p).is_file() or hashlib.sha256(Path(p).read_bytes()).hexdigest() != digest]
     if modified_inputs:
         raise SystemExit(f"[compose] input files were modified during composition: {modified_inputs}")
     report = {
-        "inputs": [str(p) for p in args.panels],
+        "inputs": input_list,
         "input_sha256": input_hashes,
         "inputs_unmodified": True,
         "layout": layout, "verification": verification,

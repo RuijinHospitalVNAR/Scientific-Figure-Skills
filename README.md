@@ -14,11 +14,17 @@ python -B skills/draw-nature-figures/scripts/bio_plot.py examples/r5/layout.json
 python -B skills/draw-nature-figures/scripts/qa_svg.py FIGURE.svg --journal science --check-palette --audit-accessibility --json
 ```
 
-## 生信可视化 · 14 类图
+## 湿实验与临床统计图、生信增强与 2D 组图 · P1
 
-R6 增加聚类热图、PCA 得分图、GSEA 运行曲线、UpSet 交集图、双组学相关网络及细胞通讯气泡图。可与 R5 面板混排。参见 [R6 验证报告](docs/development/REPORT-R6.md) 和[六图示例](examples/r6/layout.json)。层次聚类使用 SciPy，原始表达矩阵的归一化、PCA 拟合与通讯推断均由上游完成。
+在分支 `feat/p0-journal-presets` 上继续落地 P1 三大主干能力（详见 [P1 交付与验证报告](docs/development/REPORT-P1.md)）：
 
-R5 输入已计算的结果表，支持森林图、NES 富集图、跨研究证据矩阵、火山图、UMAP、单细胞 DotPlot、空间坐标图和候选排序图。保留原始标识、来源行、阈值及缺失状态。详情见[数据格式与使用说明](skills/draw-nature-figures/references/bioinformatics.md)和[验证报告](docs/development/REPORT-R5.md)。
+- **P1-A 高频湿实验与临床统计图（`scripts/plot_clinical.py`，支持通过 `plot_data.py --task <kind>` 路由）**：新增 `group-comparison`（箱线/小提琴/柱状图 + 强制独立个体散点 + 技术复孔先合并 + 显式 `--bracket` 或 Holm 校正 `--stat mann-whitney|welch`）、`survival`（精确 Kaplan–Meier + 删失刻度 + Greenwood 95% CI + 对齐 `Number at risk` 风险表 + 显式 `--logrank`）、`time-course`（均值±SD/SEM 或中位/IQR + 个体轨迹 + 缺档断线）、`correlation`（默认无拟合，显式 `--trend pearson|spearman|linear`）、`roc`（原始分数或预计算 FPR/TPR 精确梯形 AUC）。
+- **P1-B 生信面板出版级增强（15 类图）**：火山图新增计数图例与无重叠基因标注（`label_genes` / `top_n`）；UMAP 扩展至 20 簇色盲友好调色并支持可编辑质心标签（`label_clusters`）；新增 `umap_feature`（FeaturePlot）；热图支持 `col_annotations` 多轨顶部样本注释条；GSEA 支持 `metric` 排序指标轨与上游 `nes`/`q` 展示；UpSet 支持 `show_set_sizes` 左侧集合规模柱；网络图新增定量线宽/显著性图例与 `layout: "circular"` 环形布局；细胞通讯新增顶部气泡面积图例与 `color_by: "q"`；DotPlot/空间图支持自定义低饱和度 `cmap`（`nature_seq` / `nature_warm`）与空间物理比例尺（`scale_bar`）。
+- **P1-C 二维多行与非对称跨格组图（`scripts/compose_svg.py`）**：新增 `--grid ROWS COLS` 规则二维网格与 `--layout JSON` 声明式非对称跨格布局（拒绝 L 形或断开跨格），支持在 `--layout` 中嵌入局部光栅电镜/荧光/WB 图像（`type: "image"`）并叠加可编辑矢量 `scale_bar`、`channels` 与 `kda_markers`，保持 100% 单行 CLI 向后兼容。
+
+## 生信可视化 · 15 类图
+
+R6/P1 涵盖聚类热图（含样本注释条）、PCA 得分图、GSEA 运行曲线（含指标轨）、UpSet 交集图（含集合规模柱）、双组学相关网络（二分/环形）、细胞通讯气泡图、森林图、NES 富集图、跨研究证据矩阵、火山图（含基因标注）、UMAP（支持 20 簇与质心标签）、UMAP FeaturePlot、单细胞 DotPlot、空间坐标图（含比例尺）和候选排序图。参见 [R6 验证报告](docs/development/REPORT-R6.md)、[P1 交付报告](docs/development/REPORT-P1.md) 和[数据格式与使用说明](skills/draw-nature-figures/references/bioinformatics.md)。
 
 ```sh
 python -m pip install matplotlib scipy fonttools
@@ -50,7 +56,7 @@ python -B skills/draw-nature-figures/scripts/qa_svg.py FIGURE.svg --json
 python -B skills/draw-nature-figures/scripts/compose_svg.py --panels a.svg b.svg --width-mm 180 --out OUT --name M1
 ```
 
-运行时依赖：Python 3.10+、fontTools、matplotlib、pandas、PyMuPDF、Pillow；PDF/PNG 导出与渲染实测回退需要 Inkscape（可选外部程序）。
+运行时依赖：Python 3.10+、fontTools、matplotlib、pandas、PyMuPDF、Pillow、SciPy；PDF/PNG 导出与渲染实测回退需要 Inkscape（可选外部程序）。
 
 ## 测试
 
@@ -62,6 +68,7 @@ python -B tests/regression/verify_qa_extended.py qa_ext_run   # 需要 Inkscape
 python -B tests/regression/test_bio_plot.py
 python -B tests/regression/test_bio_r6.py
 python -B tests/regression/test_p0_journal_presets.py
+python -B tests/regression/test_p1_capabilities.py
 python tools/check_third_party.py
 ```
 

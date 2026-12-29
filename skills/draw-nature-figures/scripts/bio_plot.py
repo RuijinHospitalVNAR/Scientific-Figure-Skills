@@ -23,11 +23,19 @@ SCHEMAS = {
     "evidence": ("gene study", "effect q"),
     "volcano": ("gene", "log2fc q"),
     "umap": ("id group", "x y"),
+    "umap_feature": ("id", "x y value"),
     "spatial": ("id", "x y value"),
     "dot": ("gene group", "pct mean"),
     "rank": ("label", "score"),
 }
-OPTION = {"forest": {"reference"}, "spatial": {"invert_y"}, "volcano": {"fc_cutoff"}}
+OPTION = {
+    "forest": {"reference"},
+    "spatial": {"invert_y", "cmap", "scale_bar"},
+    "volcano": {"fc_cutoff", "label_genes", "top_n"},
+    "umap": {"label_clusters"},
+    "umap_feature": {"cmap"},
+    "dot": {"cmap"},
+}
 SCHEMAS.update(bio_advanced.SCHEMAS)
 OPTION.update(bio_advanced.OPTIONS)
 MISSING = {"", "NA", "N/A", "ND"}
@@ -83,9 +91,26 @@ def read_panel(spec, base):
         p["reference"] = number(p.get("reference", 0), "reference")
     if kind == "spatial":
         require(type(p.setdefault("invert_y", False)) is bool, "invert_y must be boolean")
+        if "scale_bar" in p:
+            sb = p["scale_bar"]
+            require(isinstance(sb, dict) and set(sb) == {"length", "unit"},
+                    "scale_bar must be {\"length\": <positive number>, \"unit\": <text>}")
+            sb["length"] = number(sb["length"], "scale_bar.length")
+            require(sb["length"] > 0 and isinstance(sb["unit"], str) and sb["unit"].strip(),
+                    "invalid scale_bar length or unit")
+    if "cmap" in p:
+        require(isinstance(p["cmap"], str) and p["cmap"].strip(), "invalid cmap")
+    if kind == "umap":
+        require(type(p.setdefault("label_clusters", False)) is bool, "label_clusters must be boolean")
     if kind == "volcano":
         p["fc_cutoff"] = number(p.get("fc_cutoff", 0), "fc_cutoff")
         require(p["fc_cutoff"] >= 0, "negative fc_cutoff")
+        if "label_genes" in p:
+            lg = p["label_genes"]
+            require(isinstance(lg, list) and all(isinstance(g, str) and g.strip() for g in lg),
+                    "label_genes must be a list of gene names")
+        if "top_n" in p:
+            require(type(p["top_n"]) is int and 0 <= p["top_n"] <= 10, "top_n must be an integer in 0..10")
     file = base / p["file"]
     require(file.suffix.lower() in (".csv", ".tsv"), "use CSV or TSV")
     raw = file.read_bytes()
@@ -94,9 +119,12 @@ def read_panel(spec, base):
     head = [s.strip() for s in next(reader, [])]
     require(head and all(head) and len(head) == len(set(head)), f"{file}: missing or duplicate header")
     keys = ids.split()
+    val_cols = values.split()
     if kind in ("forest", "enrichment") and "series" in head:
         keys.append("series")
-    expected = set(keys + values.split())
+    if kind == "gsea" and "metric" in head:
+        val_cols.append("metric")
+    expected = set(keys + val_cols)
     if kind in ("evidence", "upset"):
         flags = [s for s in head if s.startswith("set:")]
         require(all(s[4:].strip() for s in flags), "empty set name")
@@ -119,7 +147,7 @@ def read_panel(spec, base):
         seen.add(key)
         item["line"] = line
         absent = []
-        for k in values.split():
+        for k in val_cols:
             v = item[k]
             if kind == "evidence" and v in MISSING:
                 absent.append(v)
@@ -157,16 +185,20 @@ def read_panel(spec, base):
     if kind == "rank":
         p["order"] = [r["label"] for r in sorted(rows, key=lambda r: -r["score"])]
     if kind == "volcano":
+        cutoff = p["fc_cutoff"]
         p["zero_q_count"] = sum(r["q"] == 0 for r in rows)
         p["zero_q_height"] = max((-math.log10(r["q"]) for r in rows if r["q"]),
                                  default=0)
         p["zero_q_height"] = max(p["zero_q_height"], -math.log10(p["alpha"])) + 1
+        p["up_count"] = sum(1 for r in rows if r["significant"] and r["log2fc"] > cutoff)
+        p["down_count"] = sum(1 for r in rows if r["significant"] and r["log2fc"] < -cutoff)
     for k in ("series", "group") if kind != "dot" else ():
         if k in head:
-            require(len(labels(rows, k)) <= len(PALETTE), f"split into panels with <=8 {k} levels")
+            max_levels = 20 if kind == "umap" else len(PALETTE)
+            require(len(labels(rows, k)) <= max_levels, f"split into panels with <={max_levels} {k} levels")
     p.update(rows=rows, sha256=sha(raw), excluded=[])
     if kind in bio_advanced.SCHEMAS:
-        bio_advanced.validate(p)
+        bio_advanced.validate(p, base=base)
     return p
 
 
@@ -218,7 +250,8 @@ def matrix(ax, p, palette=PALETTE):
             zx, zy = zip(*zeros)
             ax.scatter(zx, zy, s=18, marker="+", color="#657487", lw=.7)
         sc = ax.scatter(x, y, s=[.95*r["pct"] for r in rows],
-                        c=[r["mean"] for r in rows], cmap="viridis", linewidths=0)
+                        c=[r["mean"] for r in rows],
+                        cmap=jp.resolve_colormap(p.get("cmap"), "viridis"), linewidths=0)
         ax.figure.colorbar(sc, ax=ax, shrink=.65, label=p["unit"]).solids.set_rasterized(False)
         from matplotlib.lines import Line2D
         handles = [Line2D([], [], marker="o", ls="none", color="#657487", mew=0,
@@ -248,6 +281,86 @@ def matrix(ax, p, palette=PALETTE):
                   + ("\nFilled = in set   ·   open = outside set" if p["sets"] else ""))
 
 
+def _place_volcano_labels(ax, rows, p):
+    """Deterministically label selected/top volcano genes without text overlap."""
+    explicit = list(p.get("label_genes") or [])
+    top_n = int(p.get("top_n", 0) or 0)
+    if not explicit and top_n <= 0:
+        p["labeled_genes"] = []
+        return
+    cutoff = p["fc_cutoff"]
+    by_gene = {r["gene"]: r for r in rows}
+
+    def y_of(r):
+        return p["zero_q_height"] if r["q"] == 0 else -math.log10(r["q"])
+
+    selected = []
+    seen = set()
+    for g in explicit:
+        if g in by_gene and g not in seen:
+            selected.append(by_gene[g])
+            seen.add(g)
+    if top_n > 0:
+        up = [r for r in rows if r["significant"] and r["log2fc"] > cutoff and r["gene"] not in seen]
+        down = [r for r in rows if r["significant"] and r["log2fc"] < -cutoff and r["gene"] not in seen]
+        up.sort(key=lambda r: (y_of(r), abs(r["log2fc"])), reverse=True)
+        down.sort(key=lambda r: (y_of(r), abs(r["log2fc"])), reverse=True)
+        for r in up[:top_n] + down[:top_n]:
+            selected.append(r)
+            seen.add(r["gene"])
+    if not selected:
+        p["labeled_genes"] = []
+        return
+
+    x0, x1 = ax.get_xlim()
+    y0, y1 = ax.get_ylim()
+    x_span = max(x1 - x0, 1e-6)
+    y_span = max(y1 - y0, 1e-6)
+    x0 -= 0.14 * x_span
+    x1 += 0.14 * x_span
+    y1 += 0.18 * y_span
+    ax.set_xlim(x0, x1)
+    ax.set_ylim(y0, y1)
+    x_span = x1 - x0
+    y_span = y1 - y0
+    min_dy = 0.105 * y_span
+
+    placed_genes = []
+    left_side = sorted([r for r in selected if r["log2fc"] < 0], key=lambda r: y_of(r), reverse=True)
+    right_side = sorted([r for r in selected if r["log2fc"] >= 0], key=lambda r: y_of(r), reverse=True)
+
+    for side_rows, is_right in ((right_side, True), (left_side, False)):
+        used_y = []
+        for r in side_rows:
+            px, py = r["log2fc"], y_of(r)
+            ty = min(py + 0.04 * y_span, y1 - 0.05 * y_span)
+            for uy in used_y:
+                if abs(ty - uy) < min_dy:
+                    ty = uy - min_dy
+            if ty < y0 + 0.10 * y_span:
+                continue
+            used_y.append(ty)
+            if is_right:
+                tx = min(px + 0.06 * x_span, x1 - 0.22 * x_span)
+                ha = "left"
+                if tx <= px + 0.01 * x_span:
+                    tx = max(px - 0.05 * x_span, x0 + 0.22 * x_span)
+                    ha = "right"
+            else:
+                tx = max(px - 0.06 * x_span, x0 + 0.22 * x_span)
+                ha = "right"
+                if tx >= px - 0.01 * x_span:
+                    tx = min(px + 0.05 * x_span, x1 - 0.22 * x_span)
+                    ha = "left"
+            ax.annotate(
+                r["gene"], xy=(px, py), xytext=(tx, ty),
+                fontsize=6.0, color=INK, ha=ha, va="center",
+                arrowprops=dict(arrowstyle="-", color="#657487", lw=0.45, shrinkA=0, shrinkB=1.5),
+            )
+            placed_genes.append(r["gene"])
+    p["labeled_genes"] = placed_genes
+
+
 def scatter(ax, p, palette=PALETTE):
     rows, kind = p["rows"], p["kind"]
     def col(key):
@@ -255,6 +368,7 @@ def scatter(ax, p, palette=PALETTE):
     style = dict(s=7 if len(rows) < 1000 else 2, lw=0, rasterized=len(rows) > 2000)
     p["rasterized_points"] = style["rasterized"]
     if kind == "volcano":
+        from matplotlib.lines import Line2D
         cutoff = p["fc_cutoff"]
         ax.axhline(-math.log10(p["alpha"]), color="#657487", ls="--", lw=.6)
         for x in sorted({-cutoff, cutoff}):
@@ -268,21 +382,76 @@ def scatter(ax, p, palette=PALETTE):
             ax.scatter([r["log2fc"] for r in group],
                        [p["zero_q_height"] if zero else -math.log10(r["q"]) for r in group],
                        c=colors, marker="^" if zero else "o", **style)
+        _place_volcano_labels(ax, rows, p)
+        handles = [
+            Line2D([], [], marker="o", ls="none", color=palette[1 % len(palette)], mew=0, ms=4,
+                   label=f"Up ({p.get('up_count', 0)})"),
+            Line2D([], [], marker="o", ls="none", color=palette[0], mew=0, ms=4,
+                   label=f"Down ({p.get('down_count', 0)})"),
+            Line2D([], [], marker="o", ls="none", color="#A4AFBB", mew=0, ms=4, label="NS"),
+        ]
+        ax.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 1.0),
+                  ncol=3, columnspacing=0.8, borderaxespad=0, handletextpad=0.25, frameon=False)
         ax.set(xlabel="log2 fold change" + ("   (triangle = q reported as 0)" if p["zero_q_count"] else ""),
                ylabel="−log10 q")
     elif kind == "umap":
-        for i, g in enumerate(labels(rows, "group")):
+        groups = labels(rows, "group")
+        colors = jp.extended_categorical(palette, len(groups))
+        centroids = []
+        for i, g in enumerate(groups):
             subset = [r for r in rows if r["group"] == g]
+            xs_g = sorted(r["x"] for r in subset)
+            ys_g = sorted(r["y"] for r in subset)
             ax.scatter([r["x"] for r in subset], [r["y"] for r in subset],
-                       color=palette[i % len(palette)], label=g, **style)
+                       color=colors[i], label=g, **style)
+            centroids.append((g, xs_g[len(xs_g) // 2], ys_g[len(ys_g) // 2]))
         ax.set(xlabel="UMAP 1", ylabel="UMAP 2", aspect="equal")
-        ax.legend(loc="center left", bbox_to_anchor=(1, .5))
+        if p.get("label_clusters"):
+            x0, x1 = ax.get_xlim()
+            y0, y1 = ax.get_ylim()
+            min_dx = 0.14 * max(x1 - x0, 1e-6)
+            min_dy = 0.085 * max(y1 - y0, 1e-6)
+            placed = []
+            for g, cx, cy in centroids:
+                ny = cy
+                for px, py in placed:
+                    if abs(cx - px) < min_dx and abs(ny - py) < min_dy:
+                        ny = py + min_dy
+                placed.append((cx, ny))
+                ax.text(cx, ny, g, ha="center", va="center", fontsize=6.0, fontweight="bold",
+                        color=INK, bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.78))
+            if len(groups) <= 10:
+                ax.legend(loc="center left", bbox_to_anchor=(1, .5), frameon=False)
+        else:
+            ncol = 2 if len(groups) > 10 else 1
+            ax.legend(loc="center left", bbox_to_anchor=(1, .5), ncol=ncol,
+                      fontsize=6.0 if ncol > 1 else None, frameon=False)
+    elif kind == "umap_feature":
+        cmap = jp.resolve_colormap(p.get("cmap"), "nature_seq")
+        sc = ax.scatter(col("x"), col("y"), c=col("value"), cmap=cmap, **style)
+        ax.figure.colorbar(sc, ax=ax, label=p["unit"], shrink=.7).solids.set_rasterized(False)
+        ax.set(xlabel="UMAP 1", ylabel="UMAP 2", aspect="equal")
     else:
-        sc = ax.scatter(col("x"), col("y"), c=col("value"), cmap="viridis", **style)
+        cmap = jp.resolve_colormap(p.get("cmap"), "viridis")
+        sc = ax.scatter(col("x"), col("y"), c=col("value"), cmap=cmap, **style)
         ax.figure.colorbar(sc, ax=ax, label=p["unit"], shrink=.7).solids.set_rasterized(False)
         ax.set(xlabel="x", ylabel="y", aspect="equal")
         if p["invert_y"]:
             ax.invert_yaxis()
+        if p.get("scale_bar"):
+            sb = p["scale_bar"]
+            x0, x1 = ax.get_xlim()
+            y_bot, y_top = ax.get_ylim()
+            y_dir = y_top - y_bot  # positive normally, negative when y is inverted
+            y_bot_new = y_bot - 0.16 * y_dir
+            ax.set_ylim(y_bot_new, y_top)
+            x_end = x1 - 0.04 * (x1 - x0)
+            x_start = x_end - sb["length"]
+            y_bar = y_bot_new + 0.045 * (y_top - y_bot_new)
+            ax.plot([x_start, x_end], [y_bar, y_bar], color=INK, lw=1.8, solid_capstyle="butt")
+            y_txt = y_bar + 0.025 * (y_top - y_bot_new)
+            ax.text((x_start + x_end) / 2.0, y_txt, f"{sb['length']:g} {sb['unit']}",
+                    ha="center", va="bottom", fontsize=6.0, color=INK)
 
 
 def draw(panels, columns, source, dest, *, journal="personal", width_mm=None,
@@ -337,7 +506,8 @@ def draw(panels, columns, source, dest, *, journal="personal", width_mm=None,
             p = panels[i]
             ax.set_gid(f"panel-{i+1}-{p['kind']}")
             tag = jp.panel_label_for(i, journal) if len(panels) > 1 else ""
-            ax.set_title((tag + "   " if tag else "") + p["title"], loc="left", pad=21 if p["kind"] == "dot" else 9)
+            top_pad = 21 if p["kind"] in ("dot", "communication", "volcano") else 9
+            ax.set_title((tag + "   " if tag else "") + p["title"], loc="left", pad=top_pad)
             if p["kind"] in bio_advanced.SCHEMAS:
                 bio_advanced.draw(ax, p, palette)
             elif p["kind"] in ("forest", "rank", "enrichment"):

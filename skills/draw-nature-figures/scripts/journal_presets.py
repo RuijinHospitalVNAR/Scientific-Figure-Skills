@@ -176,6 +176,43 @@ def get_palette_allowlist(name: str = "personal") -> list[str]:
     return list(dict.fromkeys(c.upper() for c in ordered))
 
 
+def extended_categorical(base_palette: list[str], count: int) -> list[str]:
+    """Return up to 20 distinct categorical colors starting with `base_palette`,
+    extending with K-Dense curated Tol/Okabe-Ito colors when count > len(base_palette)."""
+    out = [c.upper() for c in base_palette]
+    if count <= len(out):
+        return out[:count]
+    extras: list[str] = []
+    for name in ("tol_muted", "tol_bright", "okabe_ito", "tol_vibrant"):
+        try:
+            extras.extend(c.upper() for c in get_palette(name))
+        except Exception:
+            pass
+    for c in extras:
+        if c not in out and c not in ("#FFFFFF", "#DDDDDD", "#BBBBBB"):
+            out.append(c)
+        if len(out) >= count:
+            break
+    return out
+
+
+def resolve_colormap(name: str | None, default: str = "viridis"):
+    """Resolve a Matplotlib colormap name, including custom low-saturation presets:
+    'nature_seq' (pale mist -> teal-blue -> deep steel) and 'nature_warm'."""
+    key = (name or default).strip()
+    if key == "nature_seq":
+        from matplotlib.colors import LinearSegmentedColormap
+        return LinearSegmentedColormap.from_list(
+            "nature_seq", ["#EEF3F7", "#9BBFD4", "#527FA2", "#223E5C"]
+        )
+    if key == "nature_warm":
+        from matplotlib.colors import LinearSegmentedColormap
+        return LinearSegmentedColormap.from_list(
+            "nature_warm", ["#F7F3EE", "#E2BC8E", "#C97F42", "#7A3418"]
+        )
+    return key
+
+
 def audit_palette_accessibility(
     colors: Iterable[str],
     *,
