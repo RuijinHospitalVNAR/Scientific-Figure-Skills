@@ -12,6 +12,8 @@ import subprocess
 import sys
 import tempfile
 
+import bio_advanced
+
 HERE = Path(__file__).resolve().parent
 # Identifier columns, quantitative columns. Identifiers never pass through NA inference.
 SCHEMAS = {
@@ -25,6 +27,8 @@ SCHEMAS = {
     "rank": ("label", "score"),
 }
 OPTION = {"forest": {"reference"}, "spatial": {"invert_y"}, "volcano": {"fc_cutoff"}}
+SCHEMAS.update(bio_advanced.SCHEMAS)
+OPTION.update(bio_advanced.OPTIONS)
 MISSING = {"", "NA", "N/A", "ND"}
 PALETTE = ["#527FA2", "#BA672E", "#40847D", "#7C6BA3", "#A3516D", "#657487", "#95812D", "#42705B"]
 INK = "#223245"
@@ -92,12 +96,13 @@ def read_panel(spec, base):
     if kind in ("forest", "enrichment") and "series" in head:
         keys.append("series")
     expected = set(keys + values.split())
-    if kind == "evidence":
+    if kind in ("evidence", "upset"):
         flags = [s for s in head if s.startswith("set:")]
         require(all(s[4:].strip() for s in flags), "empty set name")
         expected.update(flags)
         p["sets"] = flags
-        p["membership"] = {}
+        if kind == "evidence":
+            p["membership"] = {}
     require(expected == set(head), f"{kind}: check columns {expected ^ set(head)}")
     seen, rows = set(), []
     for fields in reader:
@@ -105,7 +110,9 @@ def read_panel(spec, base):
         where = f"{file.name}:{line}"
         require(len(head) == len(fields), f"{where}: wrong column count")
         item = dict(zip(head, (x.strip() for x in fields)))
-        key = tuple(item[k] for k in keys if k != "group" or kind != "umap")
+        key = tuple(item[k] for k in keys if k != "group" or kind not in ("umap", "pca"))
+        if kind == "gsea":
+            key = (item["rank"],)
         require(all(item[k] for k in keys), f"{where}: empty identifier")
         require(key not in seen, f"{where}: duplicate {key}")
         seen.add(key)
@@ -157,6 +164,8 @@ def read_panel(spec, base):
         if k in head:
             require(len(labels(rows, k)) <= len(PALETTE), f"split into panels with <=8 {k} levels")
     p.update(rows=rows, sha256=sha(raw), excluded=[])
+    if kind in bio_advanced.SCHEMAS:
+        bio_advanced.validate(p)
     return p
 
 
@@ -288,6 +297,9 @@ def draw(panels, columns, source, dest):
     heights = [2.6] * nrow
     for i, p in enumerate(panels):
         rows = p["rows"]
+        if p["kind"] in bio_advanced.SCHEMAS:
+            heights[i//columns] = max(heights[i//columns], bio_advanced.height(p))
+            continue
         n = len(labels(rows, "gene")) if p["kind"] in ("dot", "evidence") else (
             len(rows) if "label" in rows[0] else 0)
         heights[i//columns] = max(heights[i//columns], 1.4 + (.17 if "label" in rows[0] else .215)*n)
@@ -302,7 +314,9 @@ def draw(panels, columns, source, dest):
             p = panels[i]
             ax.set_gid(f"panel-{i+1}-{p['kind']}")
             ax.set_title((chr(97+i)+"   " if len(panels)>1 else "") + p["title"], loc="left", pad=21 if p["kind"] == "dot" else 9)
-            if p["kind"] in ("forest", "rank", "enrichment"):
+            if p["kind"] in bio_advanced.SCHEMAS:
+                bio_advanced.draw(ax, p, PALETTE)
+            elif p["kind"] in ("forest", "rank", "enrichment"):
                 estimates(ax, p)
             elif p["kind"] in ("dot", "evidence"):
                 matrix(ax, p)
@@ -332,7 +346,7 @@ def execute(args):
     command = [sys.executable, str(Path(__file__).resolve()), str(args.spec.resolve()),
                "--out", str(out.with_name(out.name + "-replay"))]
     command += ["--synthetic"] if args.synthetic else ["--source", source]
-    report = dict(version="R5", source=source, synthetic=args.synthetic, spec_sha256=sha(raw),
+    report = dict(version="R6", source=source, synthetic=args.synthetic, spec_sha256=sha(raw),
                   columns=cols, panels=panels, reproduce_argv=command,
                   reproduce=subprocess.list2cmdline(command) if os.name == "nt" else shlex.join(command))
     out.parent.mkdir(parents=True, exist_ok=True)

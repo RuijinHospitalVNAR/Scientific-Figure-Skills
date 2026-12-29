@@ -1,4 +1,4 @@
-# Third-Party Notices（v2.0-R5）
+# Third-Party Notices（v2.0-R6）
 
 第三方组件的版本、许可证、测试结果和文件校验值见 [依赖清单](third_party/manifest.json)。
 
@@ -43,6 +43,7 @@
 
 | 包 | 用途 | 许可证 |
 |---|---|---|
+| SciPy（按需加载） | 层次聚类和树状图，实测 1.17.0，未随包分发 | BSD-3-Clause |
 | fontTools | 文字度量引擎 | MIT（BSD-3-Clause 兼容） |
 | matplotlib（可选） | 数据图生成 | PSF/BSD 风格 |
 | pandas（可选） | 数据表读取 | BSD-3-Clause |
