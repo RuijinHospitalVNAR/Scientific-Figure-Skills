@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### 视觉/PPT 融合优化与第三方清单登记 · 2026-12-30
+
+- **瘦身 `visual-deck-builder/SKILL.md`**：从 623 行渐进式精简至 126 行，详细规程无损下沉至 `references/runtime-and-revision.md` 与 `references/full-workflow-guide.md`。
+- **打通论文图 → PPT 调色板与字体桥接**：新增零依赖脚本 [`skills/visual-deck-builder/scripts/export_journal_palette.py`](skills/visual-deck-builder/scripts/export_journal_palette.py)，直接读取 `draw-nature-figures/scripts/journal_presets.py` 输出 `nature`/`science`/`cell`/`pnas`/`personal` 统一配色与无衬线字体 JSON 契约。
+- **第三方合规登记**：将迁入的 6 项视觉/PPT/动画技能按 `AGENTS.md` §3 规范登记至 `third_party/manifest.json`（标记 `pending-verification`，`tools/check_third_party.py` 15/15 通过）。
+
 ### 科研视觉、PPT 与动态演示技能迁入（去芜存菁） · 2026-12-30
 
 - **迁入 6 项视觉/PPT/动画技能**：从姐妹仓库 `Academic-skills-and-plugin-development` 迁入 `visual-deck-builder`、`nature-paper2ppt`（已解耦跨仓库 `../nature-shared` 相对引用）、`nature-image2ppt`、`manim-agent`，以及加注边界声明的 `bizard`（图型选型参考）和 `giiisp-scientific-image-generation`（AI 概念草图辅助，禁用于定量数据图）。
