@@ -167,6 +167,54 @@
       "local_path": null,
       "verification": "R6 synthetic row and column clustering and annotated one-axis fixture.",
       "notes": "External Python dependency for linkage and dendrogram. No SciPy code distributed."
+    },
+    {
+      "name": "bizard",
+      "source_url": "https://github.com/RuijinHospitalVNAR/Academic-skills-and-plugin-development",
+      "status": "pending-verification",
+      "license": "MIT (inherited from upstream biomedical chart atlas)",
+      "local_path": "skills/bizard",
+      "notes": "Migrated from Academic-skills-and-plugin-development (PR #63); scoped as reference chart atlas while draw-nature-figures remains primary renderer."
+    },
+    {
+      "name": "giiisp-scientific-image-generation",
+      "source_url": "https://github.com/RuijinHospitalVNAR/Academic-skills-and-plugin-development",
+      "status": "pending-verification",
+      "license": "MIT (inherited from upstream skill package)",
+      "local_path": "skills/giiisp-scientific-image-generation",
+      "notes": "Migrated from Academic-skills-and-plugin-development (PR #63); restricted to conceptual sketches/TOC/covers, prohibited for quantitative data figures."
+    },
+    {
+      "name": "visual-deck-builder",
+      "source_url": "https://github.com/RuijinHospitalVNAR/Academic-skills-and-plugin-development",
+      "status": "pending-verification",
+      "license": "MIT (inherited from upstream skill package)",
+      "local_path": "skills/visual-deck-builder",
+      "notes": "Migrated from Academic-skills-and-plugin-development (PR #63); end-to-end PPTX rendering pending-verification in CI."
+    },
+    {
+      "name": "nature-paper2ppt",
+      "source_url": "https://github.com/RuijinHospitalVNAR/Academic-skills-and-plugin-development",
+      "status": "pending-verification",
+      "license": "MIT (inherited from nature-skills suite)",
+      "local_path": "skills/nature-paper2ppt",
+      "notes": "Migrated from Academic-skills-and-plugin-development (PR #63); decoupled from ../nature-shared; end-to-end PPTX rendering pending-verification."
+    },
+    {
+      "name": "nature-image2ppt",
+      "source_url": "https://github.com/RuijinHospitalVNAR/Academic-skills-and-plugin-development",
+      "status": "pending-verification",
+      "license": "MIT (inherited from nature-skills suite)",
+      "local_path": "skills/nature-image2ppt",
+      "notes": "Migrated from Academic-skills-and-plugin-development (PR #63); end-to-end PPTX reconstruction pending-verification."
+    },
+    {
+      "name": "manim-agent",
+      "source_url": "https://github.com/RuijinHospitalVNAR/Academic-skills-and-plugin-development",
+      "status": "pending-verification",
+      "license": "MIT (inherited from upstream skill package)",
+      "local_path": "skills/manim-agent",
+      "notes": "Migrated from Academic-skills-and-plugin-development (PR #63); external Manim rendering pending-verification."
     }
   ]
 }
