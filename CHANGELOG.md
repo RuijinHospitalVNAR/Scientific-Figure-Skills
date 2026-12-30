@@ -9,6 +9,7 @@
 - **瘦身 `visual-deck-builder/SKILL.md`**：从 623 行渐进式精简至 126 行，详细规程无损下沉至 `references/runtime-and-revision.md` 与 `references/full-workflow-guide.md`。
 - **打通论文图 → PPT 调色板与字体桥接**：新增零依赖脚本 [`skills/visual-deck-builder/scripts/export_journal_palette.py`](skills/visual-deck-builder/scripts/export_journal_palette.py)，直接读取 `draw-nature-figures/scripts/journal_presets.py` 输出 `nature`/`science`/`cell`/`pnas`/`personal` 统一配色与无衬线字体 JSON 契约。
 - **第三方合规登记**：将迁入的 6 项视觉/PPT/动画技能按 `AGENTS.md` §3 规范登记至 `third_party/manifest.json`（标记 `pending-verification`，`tools/check_third_party.py` 15/15 通过）。
+- **文档与 CI 覆盖**：更新顶层 [`README.md`](README.md) 补全 7 项技能总览与 `install.sh` 一键安装指引；新增跨平台离线回归测试 [`tests/regression/test_visual_palette_bridge.py`](tests/regression/test_visual_palette_bridge.py) 并接入 `.github/workflows/ci.yml`。
 
 ### 科研视觉、PPT 与动态演示技能迁入（去芜存菁） · 2026-12-30
 
