@@ -147,8 +147,10 @@ def read_panel(spec, base):
         seen.add(key)
         item["line"] = line
         absent = []
+        raw_vals = {}
         for k in val_cols:
             v = item[k]
+            raw_vals[k] = v
             if kind == "evidence" and v in MISSING:
                 absent.append(v)
                 item[k] = None
@@ -170,6 +172,12 @@ def read_panel(spec, base):
             require(p["membership"].setdefault(item["gene"], membership) == membership,
                     f"{where}: inconsistent set membership")
             if absent:
+                require(
+                    len(absent) == len(val_cols),
+                    f"{where}: inconsistent one-sided missing value in evidence row "
+                    f"(effect={raw_vals['effect']!r}, q={raw_vals['q']!r}); "
+                    "both effect and q must be numeric or both missing/ND",
+                )
                 item["state"] = "ND" if "ND" in absent else "missing"
                 item["significant"] = None
             elif item["effect"] == 0:
