@@ -43,17 +43,35 @@ python -B skills/draw-nature-figures/scripts/bio_plot.py examples/r5/layout.json
 
 输出 SVG、PDF、PNG、summary.json 和 qa.json。请使用新的输出目录。真实数据将 `--synthetic` 换为 `--source "来源及比较方向"`。原始测序分析、差异检验和降维应在上游完成。
 
+## 技能全家桶（7 项）
+
+| 技能 | 定位与职责边界 |
+|---|---|
+| `skills/draw-nature-figures/` | **核心主力**：多期刊预设、湿实验/临床统计图、15 类生信图、2D 组图、科研矢量示意图与 SVG QA |
+| `skills/visual-deck-builder/` | 学术汇报与答辩 PPT 构建主力（支持 `scripts/export_journal_palette.py` 复用 `draw-nature-figures` 调色板与字体） |
+| `skills/nature-paper2ppt/` | 论文转中文学术 PPTX |
+| `skills/nature-image2ppt/` | 截图 / 扫描 PDF / 图页重构为可编辑 PPTX |
+| `skills/bizard/` | 798 例生物医学图型选型参考与灵感库（实际绘图由 `draw-nature-figures` 执行） |
+| `skills/giiisp-scientific-image-generation/` | AI 概念草图、封面图与 TOC 辅助（**严禁用于定量数据图**） |
+| `skills/manim-agent/` | 数学与分子机制动态演示视频（Manim） |
+
+> 一键多 Agent 安装（支持 `claude` / `trae` / `antigravity` / `codex` / `cursor` / `windsurf` / `opencode` / `generic`，可选 `--symlink`）：
+> ```bash
+> bash install.sh claude
+> ```
+
 ## 目录
 
 | 路径 | 内容 |
 |---|---|
-| `skills/draw-nature-figures/` | 可安装技能包（`SKILL.md`、`scripts/`、`references/`、`assets/`、`scripts/_vendor/`） |
+| `skills/` | 7 项科研视觉、绘图、PPT 与动画可安装技能包 |
+| `install.sh` | 多 Agent 一键安装器（支持 `--symlink`） |
 | `tests/benchmark/` | 固定基准脚本（10 个固定样例与 8 项任务） |
 | `tests/regression/` | 独立回归与扩展验证 |
 | `examples/` | 示例输入与成品（基线、R1、R5 和 R6） |
 | `docs/task-brief/` | 原始研发任务书 |
 | `docs/review/` | 独立审核报告与证据 |
-| `docs/development/` | 开发日志、交付报告、开源模块调研 |
+| `docs/development/` | 开发日志、交付报告、开源模块调研与迁移记录 |
 | `third_party/` | 第三方依赖清单与许可证副本 |
 | `tools/` | 仓库工具（`check_third_party.py`） |
 
@@ -63,6 +81,7 @@ python -B skills/draw-nature-figures/scripts/bio_plot.py examples/r5/layout.json
 python -B skills/draw-nature-figures/scripts/plot_data.py examples/r1/inputs/binding.csv --suggest
 python -B skills/draw-nature-figures/scripts/qa_svg.py FIGURE.svg --json
 python -B skills/draw-nature-figures/scripts/compose_svg.py --panels a.svg b.svg --width-mm 180 --out OUT --name M1
+python -B skills/visual-deck-builder/scripts/export_journal_palette.py --journal nature
 ```
 
 运行时依赖：Python 3.10+、fontTools、matplotlib、pandas、PyMuPDF、Pillow、SciPy；PDF/PNG 导出与渲染实测回退需要 Inkscape（可选外部程序）。
