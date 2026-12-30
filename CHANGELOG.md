@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### 科研视觉、PPT 与动态演示技能迁入（去芜存菁） · 2026-12-30
+
+- **迁入 6 项视觉/PPT/动画技能**：从姐妹仓库 `Academic-skills-and-plugin-development` 迁入 `visual-deck-builder`、`nature-paper2ppt`（已解耦跨仓库 `../nature-shared` 相对引用）、`nature-image2ppt`、`manim-agent`，以及加注边界声明的 `bizard`（图型选型参考）和 `giiisp-scientific-image-generation`（AI 概念草图辅助，禁用于定量数据图）。
+- **去芜存菁**：不整包迁入 34.7 MB `nature-figure` 静态样图包，继续由自研 `draw-nature-figures` 作为出版级数据图/生信图/机制图唯一主力。
+- **统一安装与记录**：新增多 Agent 安装器 [`install.sh`](install.sh)（支持 9 类 Agent 目标与 `--symlink`）与迁移记录 [`docs/development/MIGRATION-VISUAL-SKILLS.md`](docs/development/MIGRATION-VISUAL-SKILLS.md)。
+
 ### R5/R6 独立审核返修（#59、#60） · 2026-12-29
 
 - **修复 #59（R5-01）**：`evidence` 面板中 `effect` 与 `q` 仅单侧为 `""`/`NA`/`N/A`/`ND` 时不再静默隐藏另一侧有效数值，改为 exit 2（`status="invalid"`）并指明文件、行号与两列取值；双侧同时缺失（`NA,NA`、`ND,ND`、`ND,`、`,`）及正常数值继续按既有规则通过。
